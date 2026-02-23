@@ -1,0 +1,143 @@
+<app-create-project (createProjectEvent)="getProjects()"></app-create-project>
+
+<div class="d-flex flex-wrap justify-content-start">
+  <div
+    *ngFor="let project of projects; let i = index"
+    class="card mr-5 mb-5 p-1"
+    style="width: 18rem"
+    (click)="onDivClick(i)"
+  >
+    <div *ngIf="selectedProjectIndex === i" class="overlay-custom">
+      <div>
+        <p class="select-title">{{ project.name }}</p>
+      </div>
+      <div style="margin-left: 28%" class="d-flex mb-3">
+        <div
+          class="left-button"
+          (click)="redirect($event, 'inspect', project.id)"
+        >
+          <img
+            style="width: 30px; margin-left: 20%"
+            src="../../../assets/icons/presentation-chart-bar.svg"
+          />
+        </div>
+        <div
+          class="right-button"
+          (click)="redirect($event, 'build', project.id)"
+        >
+          <img
+            style="width: 30px; margin-left: 20%"
+            src="../../../assets/icons/fi_eye.svg"
+          />
+        </div>
+      </div>
+      <div style="margin-left: 28%" class="d-flex mb-3">
+        <div
+          class="left-button"
+          (click)="redirect($event, 'simulate', project.id)"
+        >
+          <img
+            style="width: 30px; margin-left: 20%"
+            src="../../../assets/icons/chart-square-bar.svg"
+          />
+        </div>
+        <div class="right-button" (click)="deleteProject(project.id)">
+          <img
+            style="width: 30px; margin-left: 20%"
+            src="../../../assets/icons/fi_trash-2.svg"
+          />
+        </div>
+      </div>
+      <div style="margin-left: 28%" class="d-flex">
+        <div
+          class="left-button"
+          (click)="setProject(project)"
+          data-bs-toggle="modal"
+          data-bs-target="#createProjectModal"
+        >
+          <img
+            style="width: 30px; margin-left: 20%"
+            src="../../../assets/icons/pencil.svg"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!--     <div *ngIf="selectedProjectIndex === i" class="buttons-container">
+   
+      <button (click)="redirect($event, 'build', project.id)" class="button-up">
+        <img src="../../../assets/icons/bar_chart_menu.svg" alt="" />
+      </button>
+      <button class="button-down" (click)="deleteProject(project.id)">
+        <img
+          width="27"
+          height="27"
+          src="../../../assets/icons/u_trash-alt_menu.svg"
+          alt=""
+        />
+      </button>
+      <button
+        class="button-left"
+        (click)="redirect($event, 'simulate', project.id)"
+      >
+        <img src="../../../assets/icons/videogame_asset _menu.svg" alt="" />
+      </button>
+      <button
+        class="button-right"
+        (click)="redirect($event, 'inspect', project.id)"
+      >
+        <img
+          src="../../../assets/icons/swap_horizontal_circle_menu.svg"
+          alt=""
+        />
+      </button>
+    </div> -->
+
+    <div
+      class="div-top"
+      [style.background-image]="
+        project.thumb
+          ? 'url(' + project.thumb + ')'
+          : 'url(../../../assets/img/project.png)'
+      "
+    ></div>
+
+    <div class="custom-div">
+      <p>
+        <i class="fa fa-clock" aria-hidden="true"></i>
+        {{ convertDateFormat(project.created_at) }}
+      </p>
+    </div>
+    <div class="card-body">
+      <h5 class="card-title">{{ project.name }}</h5>
+      <p class="card-text">Modelo de ingresos</p>
+      <div class="user-menu">
+        <!--         <img
+          class="user-icon"
+          src="../../../assets/img/219969.png"
+          alt="User Icon"
+        /> -->
+        <tui-avatar
+          class="user-icon"
+          [src]="userData.name | tuiInitials"
+          [style.background]="userData.name | tuiAutoColor"
+        ></tui-avatar>
+        <div class="user-info">
+          <p class="user-name">
+            {{ userData.name }}
+            <img src="../../../assets/icons/verified-badge-fill.svg" alt="" />
+          </p>
+          <p class="card-text">Owner</p>
+        </div>
+      </div>
+      <!--       <div style="grid-gap: 5px" class="d-flex mt-2">
+        <div class="popular-div">
+          <p>Popular</p>
+        </div>
+        <div class="new-div">
+          <p>New</p>
+        </div>
+      </div> -->
+    </div>
+  </div>
+</div>

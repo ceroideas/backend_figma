@@ -1,0 +1,424 @@
+<!-- Button trigger modal -->
+<button
+  id="shapeModalSimulationButton"
+  type="button"
+  class="btn btn-primary"
+  data-bs-toggle="modal"
+  data-bs-target="#shapeModal-simulation"
+  style="display: none"
+>
+  Launch demo modal
+</button>
+
+<!-- Modal -->
+<div
+  #shapeModalSimulation
+  class="modal fade modal-font-color"
+  id="shapeModal-simulation"
+  tabindex="-1"
+  aria-labelledby="shapeModal-simulationLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header d-block">
+        <div class="d-flex">
+          <p class="modal-title">
+            Distribution {{ shapeType?.__zone_symbol__value.name }}
+          </p>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+          ></button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <p style="font-weight: normal !important">
+          Simulation based on the number of units sold.
+        </p>
+        <div class="d-flex">
+          <canvas id="chart"></canvas>
+        </div>
+        <!--         <div class="d-flex mt-2" style="margin-left: 20px">
+          <div class="form-check mr-3">
+            <input
+              class="form-check-input"
+              type="radio"
+              name="statyc"
+              id="static"
+              [(ngModel)]="type"
+              value="static"
+            />
+            <label class="form-check-label" for="static"> Estatico </label>
+          </div>
+          <div class="form-check">
+            <input
+              class="form-check-input"
+              type="radio"
+              name="dynamic"
+              id="dynamic"
+              [(ngModel)]="type"
+              value="dynamic"
+            />
+            <label class="form-check-label" for="dynamic"> Dinamico </label>
+          </div>
+        </div> -->
+
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Uniforme'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Min:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="min"
+              (ngModelChange)="changeValueUniforme()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Max:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="max"
+              (ngModelChange)="changeValueUniforme()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Geometric'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min"
+              >Probability:</span
+            >
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="probability"
+              (ngModelChange)="changeValueGeometrica()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Lognormal'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Mean:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="mean"
+              (ngModelChange)="changeValueLognormal()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">stDev:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="stDev"
+              (ngModelChange)="changeValueLognormal()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Binominal'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min"
+              >Probability:</span
+            >
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="probability"
+              (ngModelChange)="changeValueBinomial()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Trials:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="trials"
+              (ngModelChange)="changeValueBinomial()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Hypergeometric'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Exito:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="success"
+              (ngModelChange)="changeValueHypergeometric()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="trials"
+              >Sample:</span
+            >
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="trials"
+              (ngModelChange)="changeValueHypergeometric()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="population"
+              >Population:</span
+            >
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="population"
+              (ngModelChange)="changeValueHypergeometric()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Beta'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Alpha:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="alpha"
+              (ngModelChange)="changeValueBeta()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Beta:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="beta"
+              (ngModelChange)="changeValueBeta()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Weibull'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Forma:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="form"
+              (ngModelChange)="changeValueWeibull()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Escala:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="scale"
+              (ngModelChange)="changeValueWeibull()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Poisson'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Rate:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="lamda"
+              (ngModelChange)="changeValuePoisson()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Triangular'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Min:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="min"
+              (ngModelChange)="changeValueTriangular()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="mode">Mode:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="mode"
+              (ngModelChange)="changeValueTriangular()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="mode"
+            />
+          </div>
+
+          <div class="input-group col-md-4 input-group-sm">
+            <span class="input-group-text chart-span" id="min">Max:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="max"
+              (ngModelChange)="changeValueTriangular()"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="min"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Normal'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm mb-3">
+            <span class="input-group-text chart-span" id="stDev">Mean:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="mean"
+              (ngModelChange)="changeValueNormal()"
+              name="mean"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="mean"
+            />
+          </div>
+          <div class="input-group col-md-4 input-group-sm mb-3">
+            <span class="input-group-text chart-span" id="stDev">StDev:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="stDev"
+              (ngModelChange)="changeValueNormal()"
+              name="stDev"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="stDev"
+            />
+          </div>
+        </div>
+        <div
+          *ngIf="shapeType?.__zone_symbol__value.name == 'Exponencial'"
+          class="col-md-12 d-flex mt-4"
+        >
+          <div class="input-group col-md-4 input-group-sm mb-3">
+            <span class="input-group-text chart-span" id="rate">Rate:</span>
+            <input
+              onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key 'Tab'"
+              [(ngModel)]="rate"
+              (ngModelChange)="changeValueExponential()"
+              name="rate"
+              style="background-color: #f6f3f9"
+              type="text"
+              class="form-control chart-inputs"
+              aria-describedby="rate"
+            />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer mt-1">
+        <div
+          class="col-md-12 d-flex justify-content-between align-items-start w-100 mb-0"
+        >
+          <button
+            type="button"
+            class="btn btn-lg delete-variable-button col-md-5 mb-0"
+            data-bs-dismiss="modal"
+          >
+            Back
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-lg save-variable-button col-md-5"
+            (click)="save()"
+            data-bs-dismiss="modal"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

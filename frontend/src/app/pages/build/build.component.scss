@@ -1,0 +1,311 @@
+.custom-container {
+  padding: 10px;
+  right: 20px;
+  top: 20px;
+  position: absolute;
+  background: #f6f8fc;
+  box-shadow: 0px 0px 6px rgba(0, 0, 0, 0.07);
+  border-radius: 15px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 18px;
+  display: inline-flex;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.custom-container-zoom {
+  background: #f6f8fc;
+  box-shadow: 0px 0px 6px rgba(0, 0, 0, 0.07);
+  border-radius: 15px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 18px;
+  display: inline-flex;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.button-container {
+  padding: 10px;
+  right: 20px;
+  bottom: 50px;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* Opcional: alinear las imágenes a la izquierda */
+}
+
+.button-container img {
+  margin-bottom: 10px; /* Espacio entre las imágenes */
+  cursor: pointer; /* Muestra un cursor de mano al pasar sobre las imágenes */
+  width: 27px; /* Ajusta el tamaño de las imágenes si es necesario */
+  height: 27px; /* Ajusta el tamaño de las imágenes si es necesario */
+}
+
+.custom-container-2 {
+  padding: 10px;
+  left: 20px;
+  top: 20px;
+  position: absolute;
+  background: #f6f8fc;
+  box-shadow: 0px 0px 6px rgba(0, 0, 0, 0.07);
+  border-radius: 15px;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 18px;
+  display: inline-flex;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.icon-container {
+  width: 24px;
+  height: 24px;
+  position: relative;
+}
+
+.icon-img {
+  width: 20.01px;
+  height: 20.01px;
+  left: 2px;
+  top: 2px;
+  position: absolute;
+}
+
+.text-container {
+  color: #000f55;
+  font-size: 14px;
+  font-weight: 600;
+  word-wrap: break-word;
+}
+.modal-title {
+  font-weight: bold;
+  font-size: large !important;
+}
+.view-all {
+  width: 100%;
+  height: 100%;
+  padding-left: 13px;
+  padding-right: 13px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background-color: #f6f3f9;
+  box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.05);
+  border-radius: 15px;
+  overflow: hidden;
+
+  justify-content: flex-start;
+  align-items: center;
+  gap: 4px;
+  display: inline-flex;
+}
+.branch {
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  box-shadow: 0px 0px 6px rgba(0, 0, 0, 0.07);
+  border-radius: 15px;
+  justify-content: space-between;
+  align-items: center;
+  display: inline-flex;
+}
+.branch-content {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 18px;
+  display: flex;
+}
+.branch-name {
+  color: #64748b;
+  font-size: 14px;
+
+  font-weight: 400;
+  word-wrap: break-word;
+}
+.delete-variable-button {
+  border-color: rgb(199, 199, 199) !important;
+  font-weight: bold;
+  border-radius: 25px;
+  font-size: small;
+}
+.save-variable-button {
+  background-color: #000f55;
+  font-weight: bold;
+  border-radius: 25px;
+  font-size: small;
+  color: white;
+}
+.brach-name {
+  font-size: 14px;
+
+  font-weight: 400;
+  word-wrap: break-word;
+}
+.brach-level-container {
+  height: 28px !important;
+  padding: 5px !important;
+  background: #e5dced !important;
+  border-radius: 10px !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 10px !important;
+  display: flex !important;
+}
+.brach-level {
+  text-align: center !important;
+  color: #8c64b1 !important;
+  font-size: 14px !important;
+
+  font-weight: 500 !important;
+  word-wrap: break-word !important;
+}
+
+.custom-modal {
+  margin-left: 80% !important;
+  margin-top: 10% !important;
+}
+.table-light,
+.table-light > td,
+.table-light > th {
+  background-color: #f9fafb !important;
+  color: #6b7280 !important;
+}
+
+.branch-active {
+  color: #000f55;
+  font-weight: bold;
+  line-height: 20px;
+}
+.branch-noactive {
+  color: #64748b;
+  font-weight: bold;
+  line-height: 20px;
+}
+.branch-active-name {
+  color: #000f55;
+
+  line-height: 20px;
+}
+.branch-noactive-name {
+  color: #64748b;
+
+  line-height: 20px;
+}
+.button-year {
+  background-color: transparent;
+  border: none;
+  color: #000f55;
+}
+.modal-dialog2 {
+  overflow-y: initial !important;
+}
+.modal-body2 {
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+}
+
+.container-organigrama {
+  position: absolute;
+  /* ... otros estilos ... */
+  overflow: hidden;
+}
+
+.zoomable-content {
+  transform-origin: top left;
+  transition: transform 0.3s ease;
+}
+
+/* Añade esto en tu archivo CSS global o en el componente específico */
+.spinner-container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.7);
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border-left-color: #51bfc4;
+  animation: spin 1s infinite linear;
+}
+
+.create-project-button {
+  display: flex;
+  background-color: rgba(0, 15, 85, 1);
+  width: 34px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 35px;
+  gap: 10px;
+  cursor: pointer;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.button-download {
+  background-color: #000f55;
+  font-weight: bold;
+  border-radius: 15px;
+  font-size: medium;
+  color: white;
+  height: 32px;
+}
+
+/*   .custom-file-label {
+    display: inline-block;
+    cursor: pointer;
+    background-color: #007bff;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-align: center;
+  }
+
+  .custom-file-label:hover {
+    background-color: #0056b3;
+  } */
+.hidden-file-input {
+  display: none;
+}
+
+/* Estilos para el botón personalizado */
+.custom-file-button {
+  cursor: pointer;
+  background-color: #000f55;
+  font-weight: 700;
+  border-radius: 15px;
+  font-size: medium;
+  color: #fff;
+  height: 32px;
+  text-align: center;
+  padding-top: 4px;
+  width: 100px;
+}
+
+/* Estilo del texto que muestra el nombre del archivo */
+.file-name-display {
+  margin-left: 10px;
+
+  font-size: 14px;
+  color: #555;
+}
+
+/* Ajuste del contenedor */
+.file-input-container {
+  display: flex;
+  align-items: center;
+}

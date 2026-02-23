@@ -1,0 +1,508 @@
+<div
+  style="
+    width: 100%;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  "
+>
+  <div>
+    <div style="align-items: center" class="d-flex">
+      <img
+        (click)="goBack()"
+        style="height: 30px; width: 30px; margin-left: 8px; cursor: pointer"
+        src="../../../assets/icons/fi_chevron-left.svg"
+        alt="arrow"
+      />
+      <p
+        class="mt-3"
+        style="
+          font-size: 20px;
+          line-height: 30px;
+          font-weight: 700;
+          color: rgba(0, 6, 31, 1);
+          padding-left: 20px;
+        "
+      >
+        {{ projectName }}
+      </p>
+    </div>
+  </div>
+  <div
+    (click)="newTree()"
+    class="create-project-button"
+    data-bs-toggle="modal"
+    data-bs-target="#exampleModal"
+  >
+    <img src="../../../assets/icons/u_plus.svg" alt="" />
+  </div>
+  <!--  <button (click)="capture()">capture</button> -->
+</div>
+
+<div class="w-100 justify-content-between d-flex">
+  <div
+    class="d-flex"
+    style="padding-left: 20px; margin-bottom: 20px; gap: 10px"
+  >
+    <button class="button-download" (click)="downloadProjectById()">
+      Download Project
+    </button>
+    <div>
+      <div class="file-input-container">
+        <label class="custom-file-button" for="formFile">Select File</label>
+        <input
+          id="formFile"
+          type="file"
+          class="hidden-file-input"
+          (change)="onFileSelected($event)"
+          accept=".json"
+        />
+        <span class="file-name-display" id="fileName">No file selected</span>
+      </div>
+    </div>
+    <button class="button-download" (click)="uploadJson()">
+      Upload Project
+    </button>
+  </div>
+  <button class="button-download" (click)="redirect()">Add new scenario</button>
+</div>
+
+<!-- <div
+  style="
+    padding: 20px;
+    left: 370px;
+
+    position: absolute;
+    background: white;
+    box-shadow: 0px 0px 6px rgba(0, 0, 0, 0.07);
+    border-radius: 15px;
+    border: 1px #cbd4e1 solid;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    display: inline-flex;
+  "
+>
+  <div
+    style="
+      width: 10px;
+      height: 10px;
+      background: #30c7e1;
+      border-radius: 9999px;
+    "
+  ></div>
+  <div
+    style="
+      color: #00061f;
+      font-size: 14px;
+      font-weight: 400;
+      word-wrap: break-word;
+    "
+  >
+    Be healthy
+  </div>
+</div> -->
+<app-shape-modal></app-shape-modal>
+<app-simulation-shape-modal></app-simulation-shape-modal>
+
+<div style="margin-left: 15px; width: calc(100% - 50px)">
+  <div
+    #captureElement
+    id="capture"
+    (click)="setListeners($event)"
+    class="container-organigrama"
+    style="
+      /*    margin-top: 30px;*/
+      width: calc(100% + 70px);
+      height: 600px;
+      /*    left: 330px;*/
+      /*    top: 144px;*/
+      position: relative;
+      border-color: black;
+      align-items: center;
+      border-radius: 30px;
+      border: 1px solid;
+      display: flex;
+      overflow: hidden;
+      background: url('../../../assets/img/background.png') no-repeat center;
+      background-size: cover;
+    "
+  >
+    <!-- <div *ngIf="cargando" class="spinner-container">
+    <div class="spinner"></div>
+  </div> -->
+    <div class="custom-container-2" (click)="refresher()">
+      <div class="icon-container">
+        <img class="icon-img" src="../../../assets/icons/compress.svg" alt="" />
+      </div>
+      <!-- <div class="text-container">Refrescar</div> -->
+    </div>
+
+    <div
+      data-bs-toggle="modal"
+      [attr.data-bs-target]="!fullScreen ? '#hide-show' : '#null'"
+      class="custom-container"
+    >
+      <div class="icon-container">
+        <img
+          class="icon-img"
+          src="../../../assets/icons/u_eye-slash.svg"
+          alt=""
+        />
+      </div>
+      <div class="text-container">{{ countHidden }} Hidden branches</div>
+    </div>
+
+    <div
+      cdkDrag
+      (cdkDragEnded)="dragEnd($event)"
+      id="chart_container"
+      [cdkDragFreeDragPosition]="lastPosition"
+    >
+      <div #zoomElement (wheel)="onZoom($event)">
+        <div id="chart_div"></div>
+      </div>
+    </div>
+    <div class="button-container">
+      <img
+        (click)="zoomIn()"
+        src="../../../assets/icons/fi_zoom-in.svg"
+        alt="Zoom In"
+      />
+      <img
+        (click)="toggleFullScreen()"
+        src="../../../assets/icons/u_expand-arrows.svg"
+        alt="Full Screen"
+      />
+      <img
+        (click)="zoomOut()"
+        src="../../../assets/icons/fi_zoom-out.svg"
+        alt="Zoom Out"
+      />
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div
+  cdkDrag
+  class="modal custom-modal fade modal-sm"
+  id="hide-show"
+  tabindex="-1"
+  aria-labelledby="hide-showLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-dialog2">
+    <div class="modal-content">
+      <div class="modal-header">
+        <p class="modal-title" id="hide-showLabel">Branches</p>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body modal-body2">
+        <div>
+          <select
+            style="
+              border-radius: 15px;
+              color: #000f55 !important;
+              width: 80%;
+              align-self: center;
+              text-align: center;
+              margin-left: 10%;
+            "
+            class="form-select"
+            aria-label="Default select example"
+            [(ngModel)]="selectedTierLv"
+            (change)="hideTierAll()"
+          >
+            <option value="#">Ver todos</option>
+            <option
+              style="text-align: center !important"
+              *ngFor="let tier of tierLv; let i = index"
+              [value]="tier"
+            >
+              <div>Tier {{ tier }}</div>
+            </option>
+          </select>
+        </div>
+
+        <div id="branch-container">
+          <div class="branch" *ngFor="let tier of aux; index as i">
+            <div
+              (click)="modalHideAndShowBranch(tier, i)"
+              class="branch-content"
+            >
+              <div style="width: 24px; height: 24px; position: relative">
+                <img
+                  style="position: absolute"
+                  src="../../../assets/icons/u_eye-slash2.svg"
+                  alt=""
+                  [src]="
+                    tier.hidden === 0
+                      ? '../../../assets/icons/u_eye.svg'
+                      : '../../../assets/icons/u_eye-slash2.svg'
+                  "
+                />
+              </div>
+              <div
+                style="width: 200px"
+                [style]="
+                  tier.hidden === 0 ? 'color: #00061f' : 'color: #64748b'
+                "
+                class="branch-name"
+              >
+                {{ tier.name }}
+              </div>
+            </div>
+            <div class="brach-level-container">
+              <div class="brach-level">{{ "L" + tier.tier }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div
+          class="col-md-12 d-flex justify-content-between align-items-start w-100 mb-0"
+        >
+          <button
+            data-bs-dismiss="modal"
+            type="button"
+            class="btn btn-sm delete-variable-button col-md-5 mb-0"
+          >
+            Cancel
+          </button>
+
+          <button
+            data-bs-dismiss="modal"
+            type="button"
+            class="btn btn-sm save-variable-button col-md-5"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="contenidoContainer">
+  <div
+    style="
+      margin-top: 30px;
+      top: 765px;
+      width: calc(100% - 260px);
+      left: 280px;
+      position: absolute;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-end;
+      gap: 15px;
+      display: inline-flex;
+    "
+  >
+    <div
+      style="
+        width: 100%;
+        justify-content: space-between;
+        align-items: center;
+        display: inline-flex;
+        padding: 4px 0;
+      "
+    >
+      <div
+        style="
+          color: black;
+          font-size: 12px;
+
+          font-weight: 500;
+          line-height: 16px;
+          word-wrap: break-word;
+        "
+      >
+        Variables summary ({{ selected.length }} selected)
+        <a href="javascript:;" (click)="hideSelected()">Hide selected</a> |
+        <a href="javascript:;" (click)="showHidden()"
+          >Show hidden ({{ selectedHidden.length }})</a
+        >
+        | <a href="javascript:;" (click)="exportCsv()">Export to CSV</a>
+      </div>
+      <div
+        style="
+          height: 38px;
+          padding-left: 13px;
+          padding-right: 13px;
+          padding-top: 9px;
+          padding-bottom: 9px;
+
+          overflow: hidden;
+
+          justify-content: flex-start;
+          align-items: center;
+          gap: 4px;
+          display: flex;
+        "
+      >
+        <input
+          type="text"
+          class="form-control"
+          style="border-radius: 15px; width: 300px"
+          placeholder="Search..."
+          [(ngModel)]="query"
+        />
+        <select
+          style="border-radius: 15px"
+          class="form-select"
+          aria-label="Default select example"
+          [(ngModel)]="selectedScenery"
+          (change)="onSceneryChange()"
+        >
+          <option
+            *ngFor="let scenerie of sceneries; let i = index"
+            [value]="i"
+            (click)="getSceneries(i)"
+          >
+            {{ scenerie }}
+          </option>
+        </select>
+      </div>
+    </div>
+    <div
+      style="
+        width: 100%;
+        background: white;
+        box-shadow: 0px 1px 2px rgba(0, 0, 0, 0.06);
+        border-radius: 15px;
+        overflow: hidden;
+        border: 1px #e5e7eb solid;
+        justify-content: flex-start;
+        align-items: flex-start;
+        display: inline-flex;
+        margin-bottom: 20px;
+      "
+    >
+      <div
+        style="
+          width: 100%;
+          flex-direction: column;
+          justify-content: flex-start;
+          align-items: flex-start;
+          display: inline-flex;
+          margin-bottom: -17px;
+        "
+      >
+        <table style="width: 100%" class="table inverted-table">
+          <thead>
+            <tr class="table-light">
+              <th style="width: 10%" scope="col">LABEL</th>
+              <th style="width: 70%" scope="col">NAME</th>
+              <th style="width: 200%" scope="col">
+                <div class="carousel">
+                  <button class="button-year" (click)="prevYear()">
+                    &#9664;
+                  </button>
+                  <span>{{ years[currentYearIndex] }}</span>
+                  <button class="button-year" (click)="nextYear()">
+                    &#9654;
+                  </button>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let tier of aux | search : query; index as i"
+              [style]="tier.hidden == 0 ? '' : 'display: none-'"
+              [ngClass]="{
+                selected: selected | selected : tier,
+                hidden: tier.hiddenTable == 1
+              }"
+              (click)="selectTr(tier)"
+            >
+              <td
+                [ngClass]="
+                  tier.hidden === 0 ? 'branch-active' : 'branch-noactive'
+                "
+              >
+                {{ "L" + tier.tier }}
+              </td>
+              <td
+                [ngClass]="
+                  tier.hidden === 0
+                    ? 'branch-active-name'
+                    : 'branch-noactive-name'
+                "
+              >
+                <img
+                  style="margin-right: 15px"
+                  [src]="
+                    tier.hidden === 0
+                      ? '../../../assets/icons/u_eye.svg'
+                      : '../../../assets/icons/u_eye-slash2.svg'
+                  "
+                  alt=""
+                />
+                {{ tier.name }}
+              </td>
+              <td
+                [ngClass]="
+                  tier.hidden === 0
+                    ? 'branch-active-name'
+                    : 'branch-noactive-name'
+                "
+              >
+                <div class="d-flex">
+                  {{
+                    formatMonto(
+                      tier.sceneries[selectedScenery]["years"][
+                        years[currentYearIndex]
+                      ]
+                    )
+                  }}
+                  <!-- {{years[currentYearIndex]+': '+tier.sceneries[selectedScenery]['years'][years[currentYearIndex]] }} -->
+                </div>
+
+                <!-- <div
+                  class="d-flex"
+                  *ngFor="let showScenerie of showSceneries[i] | keyvalue"
+                >
+                  {{ showScenerie.key }}: {{ showScenerie.value }}
+                </div> -->
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<app-edit-variable
+  #editModal
+  [variableId]="nodeName"
+  [scenerieId]="selectedScenery"
+  [variableFather]="fatherNode"
+  [editVariable]="editVariable"
+  (sendDataEvent)="getDataFromModal($event)"
+  (editDataEvent)="editDataFromModal($event)"
+  (hiddenDataEvent)="findAndHideFatherNode()"
+  (deleteNode)="deleteNode()"
+  [isHidden]="hidden"
+  [aux]="aux"
+  [isNewTree]="isNewTree"
+  [nodeId]="nodeName"
+  [projectId]="id"
+  [defaultYear]="defaultYear"
+></app-edit-variable>
+<app-unite-modal
+  [percentageGrowthModel]="defaultGrowthPercentage"
+  (sendEsceneriesEvent)="getSceneries2($event)"
+  (printAllEvent)="printAll()"
+  [nodeId]="nodeName"
+  [edit]="editVariable"
+  [cleanEsceneries]="cleanSceneries"
+  [defaultYear]="defaultYear"
+></app-unite-modal>

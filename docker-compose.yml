@@ -1,0 +1,71 @@
+services:
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ztris-app
+    restart: unless-stopped
+    volumes:
+      - ./backend:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - ztris
+
+  nginx:
+    image: nginx:alpine
+    container_name: ztris-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./backend:/var/www
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - ztris
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ztris-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend/src:/app/src
+    depends_on:
+      - nginx
+    networks:
+      - ztris
+
+  mysql:
+    image: mariadb:10.11
+    container_name: ztris-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ztris
+      MYSQL_USER: ztris
+      MYSQL_PASSWORD: ztris_secret
+      MYSQL_ROOT_PASSWORD: root_secret
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ztris
+
+volumes:
+  mysql_data:
+
+networks:
+  ztris:
+    driver: bridge

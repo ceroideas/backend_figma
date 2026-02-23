@@ -1,19 +1,40 @@
-/.phpunit.cache
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/vendor
-.env
-.env.backup
-.env.production
-.phpunit.result.cache
+# Backend (Laravel)
+backend/.phpunit.cache
+backend/node_modules
+backend/public/build
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/vendor
+backend/.env
+backend/.env.backup
+backend/.env.production
+backend/.phpunit.result.cache
+
+# Frontend (Angular)
+frontend/node_modules
+frontend/dist
+frontend/.angular
+
+# IDE
+.fleet
+.idea
+.vscode
+
+# OS
+.DS_Store
+
+# Credentials & deployment
+backend/sftp-config.json
+sftp-config.json
+
+# User uploads
+backend/public/projects/
+backend/public/simulations/
+
+# Misc
 Homestead.json
 Homestead.yaml
 auth.json
 npm-debug.log
 yarn-error.log
-/.fleet
-/.idea
-/.vscode

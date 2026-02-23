@@ -1,0 +1,520 @@
+<!-- Modal -->
+<div
+  #uniteModal
+  class="modal fade"
+  id="uniteModal"
+  tabindex="-1"
+  aria-labelledby="uniteModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div *ngIf="loading" class="spinner-container">
+        <div class="spinner"></div>
+      </div>
+      <div class="modal-header">
+        <div class="col-md-12 d-flex">
+          <!--           <div class="col md-2">
+            Segmento
+            <input
+              type="text"
+              class="form-control input-formula"
+              placeholder="Segmento"
+              aria-describedby="basic-addon1"
+            />
+          </div> -->
+          <div class="col md-3">
+            <div>
+              <label
+                style="
+                  font-weight: 700;
+                  font-size: 20px;
+                  line-height: 30px;
+                  color: #000f55;
+                  display: block;
+                "
+                >{{ nodeName }}</label
+              >
+              <label style="display: block; font-weight: 600; color: #000f55">
+                Select a scenario
+              </label>
+            </div>
+
+            <select
+              id="escenarios-select"
+              [disabled]="showForm"
+              [(ngModel)]="selectedEscenary"
+              class="form-select input-formula"
+              (change)="onSelectChange()"
+            >
+              <option selected value="#">Select a scenario</option>
+              <option
+                *ngFor="let escenary of escenarys; let i = index"
+                [value]="i"
+              >
+                {{ escenary.name }}
+              </option>
+
+              <!--                 <input
+                  type="text"
+                  class="form-control input-formula"
+                  placeholder="(Name of scenario)"
+                  aria-describedby="basic-addon1"
+                /> -->
+            </select>
+          </div>
+          <div style="display: none" class="col md-3">
+            <button
+              style="margin-top: 22px; margin-right: 10px"
+              class="unite-button"
+            >
+              Reset
+            </button>
+            <button style="margin-top: 22px" class="unite-button">
+              Export to Excel
+            </button>
+          </div>
+          <div *ngIf="edit" class="col-md-1">
+            <!--             <button
+              (click)="addEscenary()"
+              style="margin-top: 65px"
+              class="unite-button"
+            >
+              <img
+                [src]="
+                  showForm
+                    ? '../../../assets/icons/minus.svg'
+                    : '../../../assets/icons/fi_plus.svg'
+                "
+                alt=""
+              />
+            </button> -->
+
+            <div
+              (click)="addEscenary()"
+              style="margin-top: 73px; margin-left: 40px"
+              class="create-scenario-button"
+            >
+              <img src="../../../assets/icons/u_plus.svg" alt="" />
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+            aria-label="Close"
+            (click)="showForm = true; addEscenary()"
+          ></button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <app-message
+          *ngIf="model.locked || lockedScenary"
+          icon="../../../assets/icons/u_info-circle.svg"
+          closeIcon="../../../assets/icons/fi_x.svg"
+          content="The scenario you are using is fixed and cannot be edited."
+          color="#147D8F"
+          background="#EFFBFD"
+        ></app-message>
+
+        <div *ngIf="showForm" style="margin-left: 5%">
+          <form
+            #escenaryForm="ngForm"
+            (ngSubmit)="submitEscenario(escenaryForm)"
+          >
+            <div class="mb-4 mt-3" style="height: 40%; width: 40%">
+              <label for="name" class="form-label color-theme">Name</label>
+              <input
+                [disabled]="model.locked"
+                type="text"
+                id="name"
+                name="name"
+                [(ngModel)]="model.name"
+                class="form-control input-formula"
+                style="background-color: #fff !important"
+              />
+            </div>
+            <div class="d-flex flex-wrap">
+              <div
+                *ngFor="let year of years[0] | keyvalue; let i = index"
+                class="row align-items-center mb-2 mr-2"
+              >
+                <div class="">
+                  <label [for]="year.key" class="col-form-label color-theme"
+                    >{{ year.key }}
+                  </label>
+                </div>
+                <div class="">
+                  <input
+                    type="text"
+                    [attr.title]="model.years[0][year.key]"
+                    (ngModelChange)="changeValue(i, $event)"
+                    [name]="year.key"
+                    [disabled]="
+                      model.locked && year.key.toString() !== currentYear
+                    "
+                    [id]="year.key"
+                    [(ngModel)]="model.years[0][year.key]"
+                    class="form-control input-formula"
+                    onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key === 'Tab'"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="form-check mt-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [(ngModel)]="model.locked"
+                name="locked"
+                (change)="changeLocked()"
+                id="locked"
+              />
+              <label class="form-check-label" for="locked"> Block </label>
+            </div>
+
+            <button type="submit" class="unite-button-calculate mt-5">
+              Create
+            </button>
+          </form>
+        </div>
+        <div
+          *ngIf="!showForm && selectedEscenary !== '#'"
+          style="margin-left: 5%"
+        >
+          <form
+            #escenaryForm="ngForm"
+            (ngSubmit)="submitEscenario(escenaryForm)"
+          >
+            <div class="mb-4 mt-3" style="height: 40%; width: 40%">
+              <label for="name" class="form-label color-theme">Name</label>
+              <input
+                [disabled]="model.locked"
+                type="text"
+                id="name"
+                name="name"
+                [(ngModel)]="model.name"
+                class="form-control input-formula"
+                style="color: #000f55 !important"
+              />
+            </div>
+            <div class="d-flex flex-wrap">
+              <div
+                *ngFor="
+                  let year of years[0] | keyvalue;
+                  let i = index;
+                  trackBy: trackByFn
+                "
+                class="row align-items-center mb-2 mr-2"
+              >
+                <div style="height: 65px; width: 111px; gap: 4px">
+                  <label
+                    (click)="togglePopover(year.key.toString())"
+                    [for]="year.key.toString()"
+                    style="font-weight: 7000; size: 14px; line-height: 20px"
+                    class="color-theme"
+                  >
+                    {{ year.key.toString() }}
+                  </label>
+                  <input
+                    [attr.title]="model.years[0][year.key]"
+                    (ngModelChange)="changeValue2(i, $event, year.key)"
+                    [name]="year.key.toString()"
+                    [disabled]="
+                      model.locked && year.key.toString() !== currentYear
+                    "
+                    [id]="year.key.toString()"
+                    type="text"
+                    [(ngModel)]="model.years[0][year.key]"
+                    onkeydown="return /[0-9%.]/.test(event.key) || event.key === 'Backspace' || event.key === 'Tab'"
+                    class="form-control input-formula"
+                    style="
+                      background-color: rgba(246, 243, 249, 1);
+                      color: #000f55;
+                    "
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="popover-menu"
+              style="width: 400px !important"
+              *ngIf="showMenuOperation"
+              #popoverMenu
+            >
+              <div>
+                <div
+                  class="mt-4 d-flex justify-content-between align-items-start w-100"
+                >
+                  <p class="mb-0">Add variable</p>
+                </div>
+
+                <div class="variable-box d-flex flex-wrap">
+                  <div *ngFor="let variable of variables">
+                    <div
+                      class="mr-1 mb-2 p-1"
+                      [ngClass]="{
+                        'operation-varible2': true,
+                        'operation-varible': nodeInCalculo(variable.id)
+                      }"
+                      (click)="addVariable(variable, variable.id)"
+                    >
+                      <img
+                        class="user-icon"
+                        src="../../../assets/icons/database.svg"
+                        alt="User Icon"
+                      />
+                      <label style="margin-top: 2px; margin-bottom: -1px">
+                        {{ variable.name }}
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div
+                  class="mt-4 d-flex justify-content-between align-items-start w-100"
+                >
+                  <p class="mb-0">Add operators</p>
+                </div>
+
+                <div class="operator-box d-flex flex-wrap">
+                  <div
+                    (click)="togglePopoverCustom()"
+                    style="
+                      cursor: pointer;
+                      border-radius: 10px;
+                      background-color: rgba(195, 206, 255, 1);
+                      height: 35px;
+                      width: auto;
+                      font-size: 15px;
+                      padding: 0px 5px 10px 5px;
+                      font-weight: bolder;
+                      color: rgba(0, 15, 85, 1);
+                    "
+                    class="mr-1 p-1"
+                  >
+                    <img
+                      style="width: 24px; height: 24px"
+                      class="user-icon mr-2"
+                      src="../../../assets/icons/icon.svg"
+                      alt="User Icon"
+                    />
+                    <label class="mr-1"> custom </label>
+                  </div>
+                  <div *ngIf="mostrarPopover" class="popover" #popover>
+                    <input
+                      [(ngModel)]="inputValue"
+                      name="inputValue"
+                      style="
+                        font-size: 20px;
+                        cursor: pointer;
+                        border-radius: 10px;
+                        background-color: rgba(195, 206, 255, 1);
+                        gap: 4px;
+                      "
+                      onkeydown="return /[^a-zA-Z]/.test(event.key) || event.key === 'Backspace' || event.key === 'Tab'"
+                      type="text"
+                      autofocus
+                    />
+                    <button (click)="addCustom()">Save</button>
+                  </div>
+                  <div
+                    *ngFor="let operator of operators_icon"
+                    class="mr-1 mb-2"
+                    [ngClass]="{
+                      'operation-varible2': true,
+                      'operation-varible': nodeInCalculo(operator.operator)
+                    }"
+                    (click)="addCalculo(operator)"
+                  >
+                    <div
+                      style="display: flex; align-items: center; height: 30px"
+                    >
+                      <img
+                        class="user-icon ml-1"
+                        style="width: 24px; height: 24px; margin-right: 5px"
+                        src="../../../assets/icons/icon.svg"
+                        alt="User Icon"
+                      />
+                      <!--               <span style="font-size: 20px; font-family: monospace; line-height: 20px; display: flex; align-items: center; height: 100%;">
+                      {{ operator.operator }}
+                    </span> -->
+                      <img
+                        *ngIf="operator.img != ''"
+                        class="user-icon"
+                        style="width: 24px; height: 24px; margin-right: 5px"
+                        [src]="operator.img"
+                        [alt]="operator.operator"
+                      />
+                      <label class="mt-2" *ngIf="operator.img == ''" for="">
+                        {{ operator.operator }}</label
+                      >
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <div
+                  class="mt-4 d-flex justify-content-between align-items-start w-100"
+                >
+                  <p class="mb-0">Calculation</p>
+                </div>
+
+                <div class="calculo-box d-flex flex-wrap">
+                  <div
+                    *ngFor="let calculo of calculos; let i = index"
+                    style="cursor: pointer"
+                    class="mr-2 mt-1 mb-1 p-1 operation-varible"
+                    (mouseover)="seleccionarCalculo(calculo)"
+                    (mouseout)="deseleccionarCalculo()"
+                    (click)="eliminatedOperation(i)"
+                  >
+                    <div *ngIf="!calculo.operator">
+                      <img
+                        class="user-icon"
+                        src="../../../assets/icons/database.svg"
+                        alt="User Icon"
+                      />
+                      {{ calculo.name }}
+                    </div>
+
+                    <div *ngIf="calculo.operator">
+                      <img
+                        class="user-icon"
+                        style="width: 24px; height: 24px; margin-right: 5px"
+                        src="../../../assets/icons/icon.svg"
+                        alt="User Icon"
+                      />
+                      <img
+                        *ngIf="calculo.img != '' && calculo.img != null"
+                        class="user-icon"
+                        style="width: 24px; height: 24px; margin-right: 5px"
+                        [src]="calculo.img"
+                        alt="User Icon"
+                      />
+                      <label
+                        *ngIf="calculo.img == '' || calculo.img == null"
+                        for=""
+                      >
+                        {{ calculo.name }}</label
+                      >
+                    </div>
+                  </div>
+                </div>
+
+                <!--           <div *ngIf="calculos.length > 0" class="d-flex">
+                  <div class="mr-5" *ngFor="let escenario of showNewEscenario">
+                    {{ escenario.name }}
+                    <div *ngFor="let year of escenario.years | keyvalue">
+                      {{ year.key }}: {{ year.value }}
+                    </div>
+                  </div>
+                </div> -->
+              </div>
+            </div>
+            <div class="form-check mt-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                [(ngModel)]="model.locked"
+                name="locked"
+                (change)="changeLocked()"
+                id="locked"
+              />
+              <label class="form-check-label" for="locked"> Block </label>
+            </div>
+          </form>
+        </div>
+        <!--         <div
+          *ngIf="selectedEscenary !== '#' && !showForm"
+          class="form-check mt-2"
+        >
+          <input
+            class="form-check-input"
+            type="checkbox"
+            [(ngModel)]="lockedScenary"
+            name="lockedScenary"
+            (change)="lockedScenarys()"
+            id="lockedScenary"
+          />
+          <label class="form-check-label" for="lockedScenary"> Block </label>
+        </div> -->
+        <div
+          class="canvas-style"
+          [style]="{
+            display:
+              selectedEscenary === '#' && showForm === false ? 'none' : 'block'
+          }"
+        >
+          <canvas id="chartJSContainer"></canvas>
+        </div>
+
+        <div>
+          <!--           <p class="smoth">Smoth</p>
+          <input
+            style="width: 15% !important"
+            type="text"
+            class="form-control input-formula"
+            placeholder="smoth"
+            aria-describedby="basic-addon1"
+          />
+          <button type="button" class="unite-button-calculate">
+            Calculate
+          </button> -->
+          <div
+            class="d-flex mt-3"
+            style="
+              height: 38px;
+              align-items: center;
+              gap: 15px;
+              padding-left: 20px;
+            "
+          >
+            <label
+              style="
+                font-weight: 700;
+                font-size: 14px;
+                line-height: 20px;
+                color: #000f55;
+                margin-top: 5px;
+              "
+              for=""
+            >
+              Default growth
+            </label>
+            <input
+              [(ngModel)]="percentageGrowth"
+              (input)="onInput($event)"
+              class="form-control input-formula"
+              style="
+                background-color: rgba(246, 243, 249, 1);
+                color: #000f55;
+                width: 80px;
+              "
+              type="number"
+            />
+
+            <button
+              (click)="applyGrowth()"
+              style="
+                width: 74px;
+                height: 36px;
+                border-radius: 15px;
+
+                padding: 9px, 17px, 9px, 17px;
+                font-weight: 600;
+                color: #000f55;
+                font-size: 14px;
+                border-color: #000f55;
+              "
+            >
+              Apply
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
