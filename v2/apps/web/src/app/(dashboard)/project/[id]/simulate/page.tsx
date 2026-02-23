@@ -362,6 +362,15 @@ export default function SimulatePage({ params }: { params: Promise<{ id: string 
                 </div>
               </div>
 
+              {constantNodes.length === 0 && (
+                <div className="text-center py-6 text-muted-foreground">
+                  <div className="text-3xl mb-2">📊</div>
+                  <p className="text-sm">
+                    No constant nodes with distributions found. Add constant nodes in the Build page to run simulations.
+                  </p>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label>Active Variables</Label>

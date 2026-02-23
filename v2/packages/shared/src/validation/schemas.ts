@@ -46,8 +46,22 @@ const distributionShapeSchema = z
   })
   .passthrough();
 
+// DynamicYear formula: array of DynamicYearFormulaPart objects or empty array
+const dynamicYearFormulaPartSchema = z.object({
+  formula: z.array(z.union([z.number(), z.string()])),
+  showFormula: z.array(z.object({
+    name: z.string(),
+    operator: z.boolean(),
+    id: z.union([z.number(), z.string()]).optional(),
+    img: z.string().optional(),
+  })).optional(),
+});
+
 const dynamicYearsSchema = z
-  .array(z.object({ year: z.number(), formula: z.array(z.any()) }))
+  .array(z.object({
+    year: z.number(),
+    formula: z.array(z.union([dynamicYearFormulaPartSchema, z.number(), z.string()])),
+  }))
   .nullable();
 
 // CSV data from simulations

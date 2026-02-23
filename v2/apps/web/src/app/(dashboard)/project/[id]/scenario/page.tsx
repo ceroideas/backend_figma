@@ -250,6 +250,14 @@ export default function ScenarioPage({ params }: { params: Promise<{ id: string 
 
               <div className="space-y-2">
                 <Label>Select 2 Variables</Label>
+                {inputNodes.length < 2 && (
+                  <div className="text-center py-6 text-muted-foreground">
+                    <div className="text-3xl mb-2">🔄</div>
+                    <p className="text-sm">
+                      At least 2 constant nodes are required for scenario analysis. Add more nodes in the Build page.
+                    </p>
+                  </div>
+                )}
                 <div className="space-y-1 max-h-48 overflow-auto">
                   {inputNodes.map((node) => {
                     const isSelected = selectedNodes.includes(node.id);

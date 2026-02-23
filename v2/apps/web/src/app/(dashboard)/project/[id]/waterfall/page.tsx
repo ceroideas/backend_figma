@@ -278,7 +278,18 @@ export default function WaterfallPage({ params }: { params: Promise<{ id: string
       </Header>
 
       <div className="flex-1 p-6">
-        <div ref={chartRef} className="w-full h-[700px]" />
+        {!chartData && (
+          <div className="w-full h-[700px] flex items-center justify-center">
+            <div className="text-center py-12">
+              <div className="text-4xl mb-4">📉</div>
+              <h3 className="text-lg font-semibold text-foreground mb-2">No waterfall data</h3>
+              <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                A tier-0 variable node with a formula is required to generate the waterfall chart. Set up your financial model in the Build page.
+              </p>
+            </div>
+          </div>
+        )}
+        <div ref={chartRef} className={`w-full h-[700px] ${!chartData ? 'hidden' : ''}`} />
 
         {chartData && (
           <div className="mt-6 overflow-auto">

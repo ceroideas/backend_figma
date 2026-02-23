@@ -322,6 +322,25 @@ export function BuildCanvas({
 
   const hiddenCount = hiddenNodes.size;
 
+  if (projectNodes.length === 0) {
+    return (
+      <div className="mx-4">
+        <div
+          className="relative rounded-[30px] border overflow-hidden bg-slate-50 flex items-center justify-center"
+          style={{ height: 600 }}
+        >
+          <div className="text-center py-12">
+            <div className="text-4xl mb-4">🌳</div>
+            <h3 className="text-lg font-semibold text-foreground mb-2">No nodes yet</h3>
+            <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+              Click the &quot;+&quot; button in the toolbar to create your first node and start building your financial model.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-4">
       <div
