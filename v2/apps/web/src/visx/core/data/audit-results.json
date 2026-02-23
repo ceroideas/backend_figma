@@ -1,0 +1,764 @@
+{
+  "version": 1,
+  "generatedAt": "2026-02-23T16:42:00.945691+00:00",
+  "rules": [
+    {
+      "id": "D1",
+      "file": "data",
+      "severity": "error",
+      "title": "Datum interface exported",
+      "description": "Every chart data file must export a typed Datum interface",
+      "fix": "Add `export interface {Name}Datum { ... }` with typed fields for each data dimension",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D2",
+      "file": "data",
+      "severity": "error",
+      "title": "Static data exported",
+      "description": "A const array of the Datum type must be exported for default rendering",
+      "fix": "Add `export const {name}Data: {Name}Datum[] = [...]` sourced from datasets.json or inline",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D3",
+      "file": "data",
+      "severity": "warn",
+      "title": "Accessor functions exported",
+      "description": "At least one typed accessor function for extracting datum fields",
+      "fix": "Add accessor functions like `export const getLabel = (d: {Name}Datum) => d.label;`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D4",
+      "file": "data",
+      "severity": "error",
+      "title": "toExportRows() exists",
+      "description": "Converts static data to ExportRow[] with human-readable Title-Cased column names",
+      "fix": "Add `export function toExportRows(): ExportRow[] { return data.map(d => ({ Label: d.label, Value: d.value })); }`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D5",
+      "file": "data",
+      "severity": "error",
+      "title": "fromExportRows() exists",
+      "description": "Converts ExportRow[] back to the Datum type using heuristic column matching",
+      "fix": "Add `export function fromExportRows(rows: ExportRow[]): {Name}Datum[] { ... }` using rowMapping utilities",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D6",
+      "file": "data",
+      "severity": "error",
+      "title": "fromExportRows uses heuristic column matching",
+      "description": "Must import from rowMapping.ts — never hardcode column names",
+      "fix": "Import and use `findStringColumn`, `findNumericColumn`, `numericColumns` from `../../../utils/rowMapping`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D7",
+      "file": "data",
+      "severity": "error",
+      "title": "resolveData() exists",
+      "description": "Bridge function that returns all data the component needs",
+      "fix": "Add `export function resolveData(extRows?: ExportRow[]) { const data = extRows ? fromExportRows(extRows) : staticData; return { data, xDomain, yDomain }; }`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D8",
+      "file": "data",
+      "severity": "error",
+      "title": "resolveData recomputes derived state",
+      "description": "When extRows is provided, must call fromExportRows and recompute all domains/layouts",
+      "fix": "Ensure resolveData calls `fromExportRows(extRows)` and recomputes all domains from the resulting data",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D9",
+      "file": "data",
+      "severity": "error",
+      "title": "Imports ExportRow from types/chart",
+      "description": "Correct type import path",
+      "fix": "Add `import type { ExportRow } from '../../../types/chart';`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "D10",
+      "file": "data",
+      "severity": "warn",
+      "title": "Uses domain padding utilities",
+      "description": "Numeric domains should use padDomain or padDomainFromZero for visual breathing room",
+      "fix": "Import `padDomain` or `padDomainFromZero` from `../../../utils/domainPad`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S1",
+      "file": "styles",
+      "severity": "error",
+      "title": "Factory function exported",
+      "description": "Styles must be created via a factory that accepts theme tokens",
+      "fix": "Add `export function create{Name}Styles(tokens: ThemeTokens = defaultTokens, chartTheme: ChartThemeConfig = defaultChartTheme) { ... }`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S2",
+      "file": "styles",
+      "severity": "error",
+      "title": "Factory accepts ThemeTokens and ChartThemeConfig",
+      "description": "Both type parameters with defaults for standalone usage",
+      "fix": "Ensure params are `(tokens: ThemeTokens = defaultTokens, chartTheme: ChartThemeConfig = defaultChartTheme)`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S3",
+      "file": "styles",
+      "severity": "error",
+      "title": "Spreads chartTheme as base",
+      "description": "Return object must inherit margin, axis, grid, tooltip from chartTheme",
+      "fix": "Add `...chartTheme,` as the first entry in the returned style object",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S4",
+      "file": "styles",
+      "severity": "error",
+      "title": "No hardcoded hex colors",
+      "description": "All colors must come from tokens — no quoted hex literals like '#xxx'",
+      "fix": "Replace hex literals with `tokens.colors.series.*` or `tokens.colors.*` references",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S5",
+      "file": "styles",
+      "severity": "warn",
+      "title": "Uses token series colors for data",
+      "description": "Data-encoding colors must reference the series palette",
+      "fix": "Use `tokens.colors.series.blue`, `.teal`, `.cyan`, etc. Available: blue, teal, cyan, green, red, emerald, amber, violet, orange, pink, rose, sky",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S6",
+      "file": "styles",
+      "severity": "error",
+      "title": "Static default exported",
+      "description": "A pre-built default using the factory for backward compatibility",
+      "fix": "Add `export const {name}Styles = create{Name}Styles();`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "S7",
+      "file": "styles",
+      "severity": "error",
+      "title": "Correct theme imports",
+      "description": "Must import tokens, types, and chartTheme from the theme directory",
+      "fix": "Add imports from `../../../theme/tokens`, `../../../theme/themeTypes`, `../../../theme/chartTheme`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M1",
+      "file": "motion",
+      "severity": "error",
+      "title": "Factory function exported",
+      "description": "Motion config must be created via a factory accepting MotionParams",
+      "fix": "Add `export function create{Name}Motion(params?: MotionParams) { ... }`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M2",
+      "file": "motion",
+      "severity": "error",
+      "title": "Accepts MotionParams",
+      "description": "Must import MotionParams from the shared motion factories",
+      "fix": "Add `import type { MotionParams } from '../../../lib/motionFactories';`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M3",
+      "file": "motion",
+      "severity": "error",
+      "title": "Destructures motion params with defaults",
+      "description": "Must read duration, stagger, ease, delay from params with fallback values",
+      "fix": "Destructure: `const _d = params?.duration ?? 0.5;` etc.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M4",
+      "file": "motion",
+      "severity": "error",
+      "title": "Returns Variants with hidden/visible",
+      "description": "Framer Motion variant objects must use hidden and visible keys",
+      "fix": "Ensure all Variants use `{ hidden: {...}, visible: {...} }` structure",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M5",
+      "file": "motion",
+      "severity": "warn",
+      "title": "Staggered variants use custom function",
+      "description": "Index-based stagger should use (i:number) => ({...}) for delay",
+      "fix": "Use `visible: (i: number) => ({ ..., transition: { delay: _b + i * _s, ... } })`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M6",
+      "file": "motion",
+      "severity": "error",
+      "title": "Static defaults exported",
+      "description": "Pre-built defaults for components that don't use motionOverrides",
+      "fix": "Add `const __defaults = create{Name}Motion(); export const {x}Variants = __defaults.{x}Variants;`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "M7",
+      "file": "motion",
+      "severity": "error",
+      "title": "Imports Variants from framer-motion",
+      "description": "Framer Motion Variants type must be imported",
+      "fix": "Add `import type { Variants } from 'framer-motion';`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C1",
+      "file": "component",
+      "severity": "error",
+      "title": "Destructures all ChartProps fields",
+      "description": "Function signature must include all standard chart props",
+      "fix": "Destructure: `{ width, height, animate = true, annotations, editorActive, selectedAnnotationId, onAnnotationSelect, onAnnotationMove, styleOverrides, motionOverrides, externalData }: ChartProps`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C2",
+      "file": "component",
+      "severity": "error",
+      "title": "Uses useTheme()",
+      "description": "Must get tokens from ThemeContext, never import tokens directly",
+      "fix": "Add `const { tokens, chartTheme } = useTheme();` and import from `../../../theme/ThemeContext`",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C3",
+      "file": "component",
+      "severity": "error",
+      "title": "Creates styles reactively",
+      "description": "Styles must be memoized and reactive to theme changes",
+      "fix": "Wrap in `React.useMemo(() => create{Name}Styles(tokens, chartTheme), [tokens, chartTheme])`",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C4",
+      "file": "component",
+      "severity": "error",
+      "title": "Creates motion reactively",
+      "description": "Motion must be memoized and reactive to overrides",
+      "fix": "Wrap in `React.useMemo(() => motionOverrides ? create{Name}Motion(motionOverrides) : null, [motionOverrides])`",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C5",
+      "file": "component",
+      "severity": "error",
+      "title": "Falls back to static default variants",
+      "description": "Must use ?? fallback to static defaults when motionOverrides not provided",
+      "fix": "Use `const variants = __motionResult?.xVariants ?? __xVariants_default;`",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C6",
+      "file": "component",
+      "severity": "error",
+      "title": "Calls resolveData with externalData",
+      "description": "Data must flow through resolveData, never read static data directly",
+      "fix": "Add `const { ... } = React.useMemo(() => resolveData(externalData as ExportRow[] | undefined), [externalData]);`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C7",
+      "file": "component",
+      "severity": "warn",
+      "title": "Imports resolveData from data file",
+      "description": "Component should import resolveData (not static data/domains) from the data file",
+      "fix": "Import `resolveData` from the data file instead of static data arrays or domains",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C8",
+      "file": "component",
+      "severity": "error",
+      "title": "Uses deepMerge for style overrides",
+      "description": "Playground style overrides must be deep-merged onto computed styles",
+      "fix": "Add `const mergedStyles = styleOverrides ? deepMerge(__styles, styleOverrides) : __styles;`",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C9",
+      "file": "component",
+      "severity": "error",
+      "title": "Includes AnnotationLayer",
+      "description": "Must render AnnotationLayer with a CoordinateResolver",
+      "fix": "Add `<AnnotationLayer annotations={annotations} resolver={resolver} ... />` with a CoordinateResolver",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C10",
+      "file": "component",
+      "severity": "error",
+      "title": "Uses getTooltipStyles",
+      "description": "Tooltip styling must use the shared theme-aware helper",
+      "fix": "Import `getTooltipStyles` from `../../../theme/tooltipStyles` and use `style={getTooltipStyles(mergedStyles)}`",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C11",
+      "file": "component",
+      "severity": "error",
+      "title": "Guards zero/negative dimensions",
+      "description": "Must return null when chart area is too small to render",
+      "fix": "Add `if (innerWidth <= 0 || innerHeight <= 0) return null;`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C12",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses useId() for unique IDs",
+      "description": "Gradient and clipPath IDs must be unique across instances",
+      "fix": "Add `const uid = useId();` and prefix element IDs with uid",
+      "supersededBy": "C16",
+      "supersedes": null
+    },
+    {
+      "id": "C13",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses localPoint for tooltips",
+      "description": "Tooltip positioning should use visx's localPoint for cross-browser accuracy",
+      "fix": "Import `localPoint` from `@visx/event` and use in mouse handlers",
+      "supersededBy": "C20",
+      "supersedes": null
+    },
+    {
+      "id": "C14",
+      "file": "component",
+      "severity": "error",
+      "title": "No hardcoded hex colors in JSX",
+      "description": "Colors in fill, stroke, color attributes must come from theme/styles",
+      "fix": "Replace hex literals with `mergedStyles.*`, `tokens.colors.*`, or series palette references",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C15",
+      "file": "component",
+      "severity": "warn",
+      "title": "Animate branch with motion elements",
+      "description": "When animate is true, use framer-motion elements; plain visx elements otherwise",
+      "fix": "Use `motion.rect`, `motion.path`, etc. wrapped in animate conditional",
+      "supersededBy": "C19",
+      "supersedes": null
+    },
+    {
+      "id": "C16",
+      "file": "component",
+      "severity": "error",
+      "title": "Uses useChartSetup hook",
+      "description": "Must use shared hook instead of manual useTheme/getTooltipStyles/deepMerge/useId wiring",
+      "fix": "Import `useChartSetup` from `../../../hooks/useChartSetup` and replace manual boilerplate",
+      "supersededBy": null,
+      "supersedes": [
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C8",
+        "C10",
+        "C12"
+      ]
+    },
+    {
+      "id": "C17",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses SmartAxisBottom/SmartAxisLeft",
+      "description": "Cartesian charts should use smart axes instead of raw AxisBottom/AxisLeft (N/A for non-cartesian)",
+      "fix": "Import `SmartAxisBottom`, `SmartAxisLeft` from `../../axes` and replace raw `AxisBottom`/`AxisLeft` from `@visx/axis`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C18",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses ChartTooltip",
+      "description": "Should use shared tooltip wrapper instead of manual tooltipOpen && tooltipData guard",
+      "fix": "Import `ChartTooltip` from `../../ChartTooltip` and wrap tooltip content in render-prop",
+      "supersededBy": "C20",
+      "supersedes": null
+    },
+    {
+      "id": "C19",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses AnimatedElement",
+      "description": "Should use shared element instead of animate ? motion.X : X ternary",
+      "fix": "Import `AnimatedElement` from `../../AnimatedElement` and replace animate ternaries",
+      "supersededBy": null,
+      "supersedes": [
+        "C15"
+      ]
+    },
+    {
+      "id": "C20",
+      "file": "component",
+      "severity": "error",
+      "title": "Uses useChartTooltip hook",
+      "description": "Must use shared hook instead of manual useTooltip/useState/localPoint/handler wiring",
+      "fix": "Import `useChartTooltip` from `../../../hooks/useChartTooltip` and replace manual boilerplate. Use `mode: 'fixed'` for dense charts.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C21",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses useAxisLabelTooltip + AxisLabelTooltip",
+      "description": "Cartesian charts should pair smart axes with label overflow tooltips (N/A for non-cartesian)",
+      "fix": "Import `useAxisLabelTooltip`, `AxisLabelTooltip` from `../../axes`. Pass `onLabelTooltip` to SmartAxis, `markTouch` to wrapper div's `onTouchStart`.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C22",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses useSeriesToggle + InteractiveLegend",
+      "description": "Multi-series charts should include interactive legend for toggling series visibility (N/A for single-series)",
+      "fix": "Import `useSeriesToggle` from hooks, `InteractiveLegend` from components. Use `useChartLegend` for layout dimensions.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C23",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses useZoomableChart + ZoomControls + AxisZoomStrip",
+      "description": "Time-series/continuous charts should include zoom support with unified controls and zoom strip (N/A for categorical)",
+      "fix": "Import `useZoomableChart` from hooks, `ZoomControls` from `../../ZoomOverlay`, `AxisZoomStrip` from `../../AxisZoomStrip`. Use scalesRef pattern.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C24",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses useChartLegend for legend layout",
+      "description": "Multi-series charts with legends should use useChartLegend hook for layout dimensions (N/A for single-series or no legend)",
+      "fix": "Import `useChartLegend` from `../../../hooks/useChartLegend`. Compute chartWidth/chartHeight from hook, use flex layout with legend sibling.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C25",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses ZoomControls for zoom UI",
+      "description": "Zoomable charts should use shared ZoomControls instead of custom reset buttons (N/A for non-zoomable)",
+      "fix": "Import `ZoomControls` from `../../ZoomOverlay`. Pass `isZoomed`, `onReset`, `onZoomIn`, `onZoomOut` props.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "C26",
+      "file": "component",
+      "severity": "warn",
+      "title": "Uses CartesianFrame for SVG container",
+      "description": "Cartesian charts should use shared CartesianFrame instead of manual SVG/Group/axes wiring (N/A for non-cartesian)",
+      "fix": "Import `CartesianFrame` from `../../CartesianFrame`. Wraps SVG, Group, GridRows, axes, baseline, and AnnotationLayer.",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T1",
+      "file": "meta",
+      "severity": "error",
+      "title": "Exports meta with ChartMeta type",
+      "description": "Must export a typed meta object for auto-discovery",
+      "fix": "Add `export const meta: ChartMeta = { ... };` with import from `../../../types/chartMeta`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T2",
+      "file": "meta",
+      "severity": "error",
+      "title": "id is lowercase slug",
+      "description": "URL slug must be lowercase with no spaces",
+      "fix": "Use lowercase kebab-case for the id field",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T3",
+      "file": "meta",
+      "severity": "error",
+      "title": "componentName matches export",
+      "description": "Must be PascalCase matching the chart's exported function name",
+      "fix": "Ensure componentName exactly matches the chart function name",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T4",
+      "file": "meta",
+      "severity": "error",
+      "title": "getData references toExportRows",
+      "description": "Must wire to the data file's toExportRows for CSV/XLS export",
+      "fix": "Import `toExportRows` from the data file and set `getData: toExportRows`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T5",
+      "file": "meta",
+      "severity": "error",
+      "title": "recommendation object present",
+      "description": "Required for the AI recommendation engine",
+      "fix": "Add `recommendation: { intents: [...], shapes: [...], minItems: N, maxItems: N, complexity: N, renderAs: '...' }`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T6",
+      "file": "meta",
+      "severity": "warn",
+      "title": "tamboDescription present",
+      "description": "AI-friendly description for Tambo chat integration",
+      "fix": "Add `tamboDescription: 'Brief description of what this chart visualizes'`",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T7",
+      "file": "meta",
+      "severity": "error",
+      "title": "category field present",
+      "description": "Required ChartCategory classifying the chart's visual geometry type",
+      "fix": "Add `category: 'bar'` (or appropriate value). Valid: bar, grouped-bar, stacked-bar, horizontal-bar, diverging-bar, histogram, line, multi-line, area, stacked-area, stream, step-line, sparkline, scatter, bubble, connected-scatter, hexbin, contour, density, pie, donut, nested-donut, semi-circle, waffle, pictogram, dot-matrix, treemap, sunburst, icicle, pack, dendrogram, network, chord, sankey, alluvial, arc-diagram, heatmap, calendar-heatmap, correlation-matrix, radar, radial-bar, radial-line, polar-area, coxcomb, gauge, bullet, progress, funnel, pyramid, gantt, timeline, waterfall, slope, bump, area-bump, lollipop, dumbbell, dot-plot, strip-plot, box-plot, violin, ridgeline, beeswarm, error-bar, span, forest-plot, candlestick, kagi, renko, point-figure, horizon, parallel-coordinates, small-multiples, cartogram, proportional-symbol, voronoi, spiral, marimekko, harvey-ball, parliament, unit, barcode, control-chart, cycle-plot, kaplan-meier, roc-curve, confusion-matrix, venn, force-graph, adjacency-matrix, tree-layout, cleveland-dot, butterfly, stem-leaf, ecdf, pareto, dot-strip, kpi-card, scorecard, matrix, decision-tree, framework",
+      "supersededBy": null,
+      "supersedes": null
+    },
+    {
+      "id": "T8",
+      "file": "meta",
+      "severity": "error",
+      "title": "comparison array present",
+      "description": "Required ComparisonType[] classifying what analytical questions the chart answers",
+      "fix": "Add `comparison: ['ranking']` (or appropriate values). Valid: ranking, time-series, part-to-whole, deviation, distribution, correlation, flow, spatial, magnitude",
+      "supersededBy": null,
+      "supersedes": null
+    }
+  ],
+  "groups": [
+    {
+      "id": "data",
+      "title": "Data file (.data.ts)",
+      "ruleIds": [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8",
+        "D9",
+        "D10"
+      ]
+    },
+    {
+      "id": "styles",
+      "title": "Styles file (.styles.ts)",
+      "ruleIds": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ]
+    },
+    {
+      "id": "motion",
+      "title": "Motion file (.motion.ts)",
+      "ruleIds": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7"
+      ]
+    },
+    {
+      "id": "component",
+      "title": "Component file (.tsx)",
+      "ruleIds": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "C10",
+        "C11",
+        "C12",
+        "C13",
+        "C14",
+        "C15",
+        "C16",
+        "C17",
+        "C18",
+        "C19",
+        "C20",
+        "C21",
+        "C22",
+        "C23",
+        "C24",
+        "C25",
+        "C26"
+      ]
+    },
+    {
+      "id": "meta",
+      "title": "Meta file (.meta.ts)",
+      "ruleIds": [
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T5",
+        "T6",
+        "T7",
+        "T8"
+      ]
+    }
+  ],
+  "supersessionMap": {
+    "C16": [
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C8",
+      "C10",
+      "C12"
+    ],
+    "C19": [
+      "C15"
+    ]
+  },
+  "charts": [],
+  "summary": {
+    "totalCharts": 0,
+    "columnTotals": {
+      "D1": 0,
+      "D2": 0,
+      "D3": 0,
+      "D4": 0,
+      "D5": 0,
+      "D6": 0,
+      "D7": 0,
+      "D8": 0,
+      "D9": 0,
+      "D10": 0,
+      "S1": 0,
+      "S2": 0,
+      "S3": 0,
+      "S4": 0,
+      "S5": 0,
+      "S6": 0,
+      "S7": 0,
+      "M1": 0,
+      "M2": 0,
+      "M3": 0,
+      "M4": 0,
+      "M5": 0,
+      "M6": 0,
+      "M7": 0,
+      "C1": 0,
+      "C2": 0,
+      "C3": 0,
+      "C4": 0,
+      "C5": 0,
+      "C6": 0,
+      "C7": 0,
+      "C8": 0,
+      "C9": 0,
+      "C10": 0,
+      "C11": 0,
+      "C12": 0,
+      "C13": 0,
+      "C14": 0,
+      "C15": 0,
+      "C16": 0,
+      "C17": 0,
+      "C18": 0,
+      "C19": 0,
+      "C20": 0,
+      "C21": 0,
+      "C22": 0,
+      "C23": 0,
+      "C24": 0,
+      "C25": 0,
+      "C26": 0,
+      "T1": 0,
+      "T2": 0,
+      "T3": 0,
+      "T4": 0,
+      "T5": 0,
+      "T6": 0,
+      "T7": 0,
+      "T8": 0
+    }
+  }
+}

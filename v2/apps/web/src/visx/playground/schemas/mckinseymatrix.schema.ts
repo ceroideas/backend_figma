@@ -1,0 +1,45 @@
+import type { ChartSchema } from '../playground.types';
+import type { Variants } from 'framer-motion';
+
+export const mckinseymatrixSchema: ChartSchema = {
+  chartType: 'mckinseymatrix',
+  styleControls: [
+    { key: 'cell.strokeColor', label: 'Cell border color', category: 'Colors', type: 'color' },
+    { key: 'bubble.stroke', label: 'Bubble stroke color', category: 'Colors', type: 'color' },
+    { key: 'cell.strokeWidth', label: 'Cell border width', category: 'Layout', type: 'number', min: 0.5, max: 4, step: 0.5 },
+    { key: 'cell.radius', label: 'Cell corner radius', category: 'Layout', type: 'number', min: 0, max: 12, step: 1 },
+    { key: 'bubble.fillOpacity', label: 'Bubble fill opacity', category: 'Layout', type: 'number', min: 0.1, max: 1, step: 0.05 },
+    { key: 'bubble.strokeWidth', label: 'Bubble stroke width', category: 'Layout', type: 'number', min: 0.5, max: 4, step: 0.5 },
+    { key: 'bubble.minRadius', label: 'Min bubble radius', category: 'Layout', type: 'number', min: 4, max: 24, step: 1 },
+    { key: 'bubble.maxRadius', label: 'Max bubble radius', category: 'Layout', type: 'number', min: 16, max: 80, step: 1 },
+    { key: 'margin.top', label: 'Top margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+    { key: 'margin.right', label: 'Right margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+    { key: 'margin.bottom', label: 'Bottom margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+    { key: 'margin.left', label: 'Left margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+  ],
+  motionControls: [
+    { key: 'motion.duration', label: 'Duration', category: 'Animation', type: 'number', min: 0.1, max: 3, step: 0.1 },
+    { key: 'motion.stagger', label: 'Stagger delay', category: 'Animation', type: 'number', min: 0, max: 0.3, step: 0.01 },
+  ],
+  buildVariants: (params) => {
+    const duration = (params.duration as number) ?? 0.4;
+    const stagger = (params.stagger as number) ?? 0.06;
+    const cellVariants: Variants = {
+      hidden: { opacity: 0, scale: 0.85 },
+      visible: (i: number) => ({
+        opacity: 1,
+        scale: 1,
+        transition: { delay: i * stagger, duration, ease: [0.25, 0.1, 0.25, 1] },
+      }),
+    };
+    const bubbleVariants: Variants = {
+      hidden: { scale: 0, opacity: 0 },
+      visible: (i: number) => ({
+        scale: 1,
+        opacity: 1,
+        transition: { delay: 0.6 + i * 0.08, duration, ease: [0.25, 0.1, 0.25, 1] },
+      }),
+    };
+    return { cellVariants, bubbleVariants };
+  },
+};

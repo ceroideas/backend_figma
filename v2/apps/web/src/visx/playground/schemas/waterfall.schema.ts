@@ -1,0 +1,39 @@
+import type { ChartSchema } from '../playground.types';
+import type { Variants } from 'framer-motion';
+
+export const waterfallSchema: ChartSchema = {
+  chartType: 'waterfall',
+  styleControls: [
+    { key: 'bar.positiveColor', label: 'Positive color', category: 'Colors', type: 'color' },
+    { key: 'bar.negativeColor', label: 'Negative color', category: 'Colors', type: 'color' },
+    { key: 'bar.totalColor', label: 'Total color', category: 'Colors', type: 'color' },
+    { key: 'connector.stroke', label: 'Connector color', category: 'Colors', type: 'color' },
+    { key: 'grid.stroke', label: 'Grid color', category: 'Colors', type: 'color' },
+    { key: 'bar.barRadius', label: 'Bar radius', category: 'Layout', type: 'number', min: 0, max: 12, step: 1 },
+    { key: 'bar.barOpacity', label: 'Bar opacity', category: 'Layout', type: 'number', min: 0.3, max: 1, step: 0.05 },
+    { key: 'connector.strokeWidth', label: 'Connector width', category: 'Layout', type: 'number', min: 0.5, max: 4, step: 0.5 },
+    { key: 'margin.top', label: 'Top margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+    { key: 'margin.bottom', label: 'Bottom margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+    { key: 'margin.left', label: 'Left margin', category: 'Layout', type: 'number', min: 0, max: 80, step: 1 },
+  ],
+  motionControls: [
+    { key: 'motion.duration', label: 'Duration', category: 'Animation', type: 'number', min: 0.1, max: 2, step: 0.1 },
+    { key: 'motion.stagger', label: 'Stagger delay', category: 'Animation', type: 'number', min: 0, max: 0.3, step: 0.01 },
+  ],
+  buildVariants: (params) => {
+    const duration = (params.duration as number) ?? 0.5;
+    const stagger = (params.stagger as number) ?? 0.08;
+    const barVariants: Variants = {
+      hidden: (baseline: 'top' | 'bottom') => ({
+        scaleY: 0,
+        transformOrigin: baseline === 'top' ? 'top' : 'bottom',
+      }),
+      visible: ([i, baseline]: [number, 'top' | 'bottom']) => ({
+        scaleY: 1,
+        transformOrigin: baseline === 'top' ? 'top' : 'bottom',
+        transition: { delay: i * stagger, duration, ease: [0.25, 0.1, 0.25, 1] },
+      }),
+    };
+    return { barVariants };
+  },
+};

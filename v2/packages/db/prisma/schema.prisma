@@ -1,0 +1,148 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                    Int        @id @default(autoincrement())
+  name                  String
+  email                 String     @unique
+  emailVerifiedAt       DateTime?  @map("email_verified_at")
+  emailVerificationCode String?    @map("email_verification_code")
+  password              String
+  isAdmin               Boolean    @default(false) @map("is_admin")
+  isEnabled             Boolean    @default(true) @map("is_enabled")
+  phone                 String?
+  lastLoginAt           DateTime?  @map("last_login_at")
+  projects              Project[]
+  logins                UserLogin[]
+  createdAt             DateTime   @default(now()) @map("created_at")
+  updatedAt             DateTime   @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model UserLogin {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  loginTime DateTime @default(now()) @map("login_time")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, loginTime])
+  @@map("user_logins")
+}
+
+model Project {
+  id                      Int          @id @default(autoincrement())
+  userId                  Int          @map("user_id")
+  name                    String
+  yearFrom                Int          @map("year_from")
+  yearTo                  Int          @map("year_to")
+  sceneryNames            Json         @default("[]") @map("scenery_names")
+  status                  Int          @default(1)
+  position                Json?
+  zoom                    Float?       @default(1.0)
+  defaultYear             Int?         @map("default_year")
+  lineColor               String?      @map("line_color")
+  defaultGrowth           Int?         @map("default_growth")
+  defaultGrowthPercentage Float?       @map("default_growth_percentage")
+  thumb                   String?
+  user                    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodes                   Node[]
+  simulations             Simulation[]
+  createdAt               DateTime     @default(now()) @map("created_at")
+  updatedAt               DateTime     @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("projects")
+}
+
+enum NodeType {
+  CONSTANT
+  VARIABLE
+}
+
+model Node {
+  id                      Int       @id @default(autoincrement())
+  projectId               Int       @map("project_id")
+  parentNodeId            Int?      @map("parent_node_id")
+  tier                    Int
+  name                    String
+  description             String?
+  type                    NodeType  @default(CONSTANT)
+  distributionShape       Json?     @map("distribution_shape")
+  unit                    String?
+  formula                 Json?
+  newFormula              Json?     @map("new_formula")
+  hiddenTable             Boolean   @default(false) @map("hidden_table")
+  hiddenNode              Boolean   @default(false) @map("hidden_node")
+  status                  Int       @default(1)
+  defaultYear             Int?      @map("default_year")
+  lineColor               String?   @map("line_color")
+  defaultGrowth           Int?      @map("default_growth")
+  defaultGrowthPercentage Float?    @map("default_growth_percentage")
+  project                 Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parentNode              Node?     @relation("NodeHierarchy", fields: [parentNodeId], references: [id], onDelete: SetNull)
+  childNodes              Node[]    @relation("NodeHierarchy")
+  sceneries               Scenery[]
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([parentNodeId])
+  @@index([projectId, tier])
+  @@map("nodes")
+}
+
+model Scenery {
+  id           Int      @id @default(autoincrement())
+  nodeId       Int      @map("node_id")
+  name         String
+  years        Json     @default("{}")
+  dynamicYears Json?    @map("dynamic_years")
+  status       Int      @default(1)
+  node         Node     @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([nodeId])
+  @@map("sceneries")
+}
+
+model Simulation {
+  id            Int      @id @default(autoincrement())
+  projectId     Int      @map("project_id")
+  name          String?
+  description   String?
+  steps         Int?
+  color         String?
+  nodes         Json?
+  samples       Json?
+  chartImage    String?  @map("chart_image")
+  csvData       Json?    @map("csv_data")
+  operationData Json?    @map("operation_data")
+  executionTime Float?   @map("execution_time")
+  status        String   @default("idle")
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@index([projectId])
+  @@index([projectId, status])
+  @@index([createdAt])
+  @@map("simulations")
+}
+
+model PasswordResetToken {
+  email     String   @id
+  token     String
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("password_reset_tokens")
+}

@@ -1,0 +1,25 @@
+{
+  "name": "ztris-v2",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "db:generate": "pnpm --filter @ztris/db generate",
+    "db:push": "pnpm --filter @ztris/db push",
+    "db:migrate": "pnpm --filter @ztris/db migrate",
+    "db:seed": "pnpm --filter @ztris/db seed",
+    "db:studio": "pnpm --filter @ztris/db studio",
+    "test": "vitest",
+    "test:run": "vitest run"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0",
+    "vitest": "^4.0.18"
+  },
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  }
+}
