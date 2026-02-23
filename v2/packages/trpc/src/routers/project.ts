@@ -137,78 +137,79 @@ export const projectRouter = router({
         throw new TRPCError({ code: "NOT_FOUND" });
       }
 
-      const newYearFrom = updates.yearFrom ?? project.yearFrom;
-      const newYearTo = updates.yearTo ?? project.yearTo;
+      return ctx.prisma.$transaction(async (tx) => {
+        const newYearFrom = updates.yearFrom ?? project.yearFrom;
+        const newYearTo = updates.yearTo ?? project.yearTo;
 
-      const nodes = await ctx.prisma.node.findMany({
-        where: { projectId: project.id },
-        include: { sceneries: true },
-      });
+        const nodes = await tx.node.findMany({
+          where: { projectId: project.id },
+          include: { sceneries: true },
+        });
 
-      for (const node of nodes) {
-        const nodeSceneries = node.sceneries;
-        const defaultValue = node.unit ? parseFloat(node.unit) || 0 : 0;
+        for (const node of nodes) {
+          const nodeSceneries = node.sceneries;
+          const defaultValue = node.unit ? parseFloat(node.unit) || 0 : 0;
 
-        if (sceneriesData) {
-          for (let key = 0; key < sceneriesData.length; key++) {
-            const sceneryData = sceneriesData[key];
-            const years: Record<string, number> = {};
+          if (sceneriesData) {
+            for (let key = 0; key < sceneriesData.length; key++) {
+              const sceneryData = sceneriesData[key];
+              const years: Record<string, number> = {};
 
-            if (nodeSceneries[sceneryData.id]) {
-              // Existing scenery - update name and adjust years
-              const existingScenery = nodeSceneries[sceneryData.id];
-              const existingYears = (existingScenery.years as Record<string, number>) ?? {};
+              if (nodeSceneries[sceneryData.id]) {
+                const existingScenery = nodeSceneries[sceneryData.id];
+                const existingYears = (existingScenery.years as Record<string, number>) ?? {};
 
-              for (let y = newYearFrom; y <= newYearTo; y++) {
-                years[String(y)] = existingYears[String(y)] ?? defaultValue;
-              }
+                for (let y = newYearFrom; y <= newYearTo; y++) {
+                  years[String(y)] = existingYears[String(y)] ?? defaultValue;
+                }
 
-              await ctx.prisma.scenery.update({
-                where: { id: existingScenery.id },
-                data: {
-                  name: sceneryData.name,
-                  years,
-                },
-              });
-            } else {
-              if (nodeSceneries[key]) {
-                await ctx.prisma.scenery.delete({
-                  where: { id: nodeSceneries[key].id },
+                await tx.scenery.update({
+                  where: { id: existingScenery.id },
+                  data: {
+                    name: sceneryData.name,
+                    years,
+                  },
+                });
+              } else {
+                if (nodeSceneries[key]) {
+                  await tx.scenery.delete({
+                    where: { id: nodeSceneries[key].id },
+                  });
+                }
+
+                const newYears: Record<string, number> = {};
+                for (let y = newYearFrom; y <= newYearTo; y++) {
+                  newYears[String(y)] = defaultValue;
+                }
+
+                await tx.scenery.create({
+                  data: {
+                    nodeId: node.id,
+                    name: sceneryData.name,
+                    years: newYears,
+                  },
                 });
               }
-
-              const newYears: Record<string, number> = {};
-              for (let y = newYearFrom; y <= newYearTo; y++) {
-                newYears[String(y)] = defaultValue;
-              }
-
-              await ctx.prisma.scenery.create({
-                data: {
-                  nodeId: node.id,
-                  name: sceneryData.name,
-                  years: newYears,
-                },
-              });
             }
           }
         }
-      }
 
-      // Update project fields
-      const updateData: Record<string, unknown> = {};
-      if (updates.name !== undefined) updateData.name = updates.name;
-      if (updates.yearFrom !== undefined) updateData.yearFrom = updates.yearFrom;
-      if (updates.yearTo !== undefined) updateData.yearTo = updates.yearTo;
-      if (sceneryNames !== undefined) updateData.sceneryNames = sceneryNames;
-      if (updates.status) updateData.status = updates.status;
-      if (updates.defaultYear) updateData.defaultYear = updates.defaultYear;
-      if (updates.lineColor) updateData.lineColor = updates.lineColor;
-      if (updates.defaultGrowth) updateData.defaultGrowth = updates.defaultGrowth;
-      if (updates.defaultGrowthPercentage) updateData.defaultGrowthPercentage = updates.defaultGrowthPercentage;
+        // Update project fields
+        const updateData: Record<string, unknown> = {};
+        if (updates.name !== undefined) updateData.name = updates.name;
+        if (updates.yearFrom !== undefined) updateData.yearFrom = updates.yearFrom;
+        if (updates.yearTo !== undefined) updateData.yearTo = updates.yearTo;
+        if (sceneryNames !== undefined) updateData.sceneryNames = sceneryNames;
+        if (updates.status) updateData.status = updates.status;
+        if (updates.defaultYear) updateData.defaultYear = updates.defaultYear;
+        if (updates.lineColor) updateData.lineColor = updates.lineColor;
+        if (updates.defaultGrowth) updateData.defaultGrowth = updates.defaultGrowth;
+        if (updates.defaultGrowthPercentage) updateData.defaultGrowthPercentage = updates.defaultGrowthPercentage;
 
-      return ctx.prisma.project.update({
-        where: { id },
-        data: updateData,
+        return tx.project.update({
+          where: { id },
+          data: updateData,
+        });
       });
     }),
 
@@ -324,55 +325,57 @@ export const projectRouter = router({
         throw new TRPCError({ code: "NOT_FOUND" });
       }
 
-      await ctx.prisma.project.update({
-        where: { id },
-        data: {
-          thumb: data.thumb ?? project.thumb,
-          name: data.name,
-          yearFrom: data.year_from,
-          yearTo: data.year_to,
-          sceneryNames: data.sceneries,
-          defaultYear: data.default_year ?? project.defaultYear,
-          lineColor: data.line_color ?? project.lineColor,
-          defaultGrowth: data.default_growth ?? project.defaultGrowth,
-          defaultGrowthPercentage: data.default_growth_percentage ?? project.defaultGrowthPercentage,
-          status: data.status ?? project.status,
-        },
-      });
-
-      for (const value of data.nodes) {
-        const v = value as Record<string, any>;
-        const existingNode = await ctx.prisma.node.findUnique({
-          where: { id: v.id },
+      return ctx.prisma.$transaction(async (tx) => {
+        await tx.project.update({
+          where: { id },
+          data: {
+            thumb: data.thumb ?? project.thumb,
+            name: data.name,
+            yearFrom: data.year_from,
+            yearTo: data.year_to,
+            sceneryNames: data.sceneries,
+            defaultYear: data.default_year ?? project.defaultYear,
+            lineColor: data.line_color ?? project.lineColor,
+            defaultGrowth: data.default_growth ?? project.defaultGrowth,
+            defaultGrowthPercentage: data.default_growth_percentage ?? project.defaultGrowthPercentage,
+            status: data.status ?? project.status,
+          },
         });
-        if (existingNode) {
-          await ctx.prisma.node.update({
-            where: { id: v.id },
-            data: {
-              projectId: v.project_id ?? v.projectId,
-              parentNodeId: v.node_id ?? v.parentNodeId ?? null,
-              tier: v.tier,
-              name: v.name,
-              description: v.description,
-              type: v.type === 1 || v.type === "CONSTANT" ? "CONSTANT" : "VARIABLE",
-              distributionShape: v.distribution_shape ?? v.distributionShape,
-              unit: v.unite ?? v.unit,
-              formula: v.formula,
-              newFormula: v.new_formula ?? v.newFormula,
-              defaultYear: v.default_year ?? v.defaultYear,
-              lineColor: v.line_color ?? v.lineColor,
-              defaultGrowth: v.default_growth ?? v.defaultGrowth,
-              defaultGrowthPercentage: v.default_growth_percentage ?? v.defaultGrowthPercentage,
-              status: v.status ?? 1,
-            },
-          });
-        }
-      }
 
-      return {
-        message: "Archivo JSON cargado correctamente",
-        data,
-      };
+        for (const value of data.nodes) {
+          const v = value as Record<string, any>;
+          const existingNode = await tx.node.findUnique({
+            where: { id: v.id },
+          });
+          if (existingNode) {
+            await tx.node.update({
+              where: { id: v.id },
+              data: {
+                projectId: v.project_id ?? v.projectId,
+                parentNodeId: v.node_id ?? v.parentNodeId ?? null,
+                tier: v.tier,
+                name: v.name,
+                description: v.description,
+                type: v.type === 1 || v.type === "CONSTANT" ? "CONSTANT" : "VARIABLE",
+                distributionShape: v.distribution_shape ?? v.distributionShape,
+                unit: v.unite ?? v.unit,
+                formula: v.formula,
+                newFormula: v.new_formula ?? v.newFormula,
+                defaultYear: v.default_year ?? v.defaultYear,
+                lineColor: v.line_color ?? v.lineColor,
+                defaultGrowth: v.default_growth ?? v.defaultGrowth,
+                defaultGrowthPercentage: v.default_growth_percentage ?? v.defaultGrowthPercentage,
+                status: v.status ?? 1,
+              },
+            });
+          }
+        }
+
+        return {
+          message: "Archivo JSON cargado correctamente",
+          data,
+        };
+      });
     }),
 
   /**

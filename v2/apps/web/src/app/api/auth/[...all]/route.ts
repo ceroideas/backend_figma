@@ -3,9 +3,52 @@ import { prisma } from "@ztris/db";
 import { hash, compare } from "bcryptjs";
 import { createToken, setSessionCookie, clearSessionCookie } from "@/lib/auth";
 import { randomBytes } from "crypto";
-import { createLogger } from "@ztris/shared";
+import { createLogger, loginSchema, registerSchema } from "@ztris/shared";
 
 const log = createLogger("api:auth");
+
+// --- In-memory sliding-window rate limiter (mirrors tRPC pattern) ---
+interface RateBucket {
+  count: number;
+  resetAt: number;
+}
+
+const rateLimitStore = new Map<string, RateBucket>();
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, bucket] of rateLimitStore) {
+    if (bucket.resetAt < now) rateLimitStore.delete(key);
+  }
+}, 5 * 60 * 1000).unref();
+
+function checkRateLimit(ip: string): NextResponse | null {
+  const now = Date.now();
+  const key = `rest-auth:${ip}`;
+  const bucket = rateLimitStore.get(key);
+
+  if (!bucket || bucket.resetAt < now) {
+    rateLimitStore.set(key, { count: 1, resetAt: now + 60_000 });
+    return null;
+  }
+
+  bucket.count++;
+  if (bucket.count > 5) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Please try again later." },
+      { status: 429 }
+    );
+  }
+  return null;
+}
+
+function getClientIp(req: NextRequest): string {
+  return (
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("x-real-ip") ||
+    "unknown"
+  );
+}
 
 async function handler(req: NextRequest) {
   const url = new URL(req.url);
@@ -30,7 +73,28 @@ async function handler(req: NextRequest) {
 }
 
 async function handleLogin(req: NextRequest) {
-  const { email, password } = await req.json();
+  // Rate limit
+  const rateLimitResponse = checkRateLimit(getClientIp(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
+  // Parse JSON safely
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  // Validate input
+  const parsed = loginSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid input", details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    );
+  }
+
+  const { email, password } = parsed.data;
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user) {
@@ -75,7 +139,28 @@ async function handleLogin(req: NextRequest) {
 }
 
 async function handleRegister(req: NextRequest) {
-  const { name, email, password, phone } = await req.json();
+  // Rate limit
+  const rateLimitResponse = checkRateLimit(getClientIp(req));
+  if (rateLimitResponse) return rateLimitResponse;
+
+  // Parse JSON safely
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  // Validate input
+  const parsed = registerSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Invalid input", details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    );
+  }
+
+  const { name, email, password, phone } = parsed.data;
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
