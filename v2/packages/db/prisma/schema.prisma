@@ -127,6 +127,7 @@ model Simulation {
   csvData       Json?    @map("csv_data")
   operationData Json?    @map("operation_data")
   executionTime Float?   @map("execution_time")
+  progress      Int      @default(0)
   status        String   @default("idle")
   project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now()) @map("created_at")

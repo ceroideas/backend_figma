@@ -58,7 +58,7 @@ export async function GET(
           // Poll simulation status from DB
           const sim = await prisma.simulation.findUnique({
             where: { id: simulationId },
-            select: { status: true, executionTime: true },
+            select: { status: true, executionTime: true, progress: true },
           });
 
           if (!sim) {
@@ -79,8 +79,8 @@ export async function GET(
             return;
           }
 
-          // Still running — send progress heartbeat
-          send({ jobId, progress: 50, status: sim.status });
+          // Still running — send real progress from DB
+          send({ jobId, progress: sim.progress ?? 0, status: sim.status });
           setTimeout(poll, POLL_INTERVAL_MS);
         } catch {
           send({ jobId, progress: 0, status: "error" });

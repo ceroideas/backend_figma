@@ -51,7 +51,14 @@ export async function processSimulation(job: Job<SimulationJobData>) {
       nodesData,
       projectData,
       (current, total) => {
-        job.updateProgress(Math.round((current / total) * 100));
+        const pct = Math.round((current / total) * 100);
+        job.updateProgress(pct);
+        if (pct % 10 === 0) {
+          prisma.simulation.update({
+            where: { id: simulationId },
+            data: { progress: pct },
+          }).catch(() => {}); // fire-and-forget
+        }
       }
     );
 
@@ -63,6 +70,7 @@ export async function processSimulation(job: Job<SimulationJobData>) {
         csvData: result.csvData as unknown as undefined,
         operationData: result.percentiles,
         executionTime: result.executionTime,
+        progress: 100,
         status: "completed",
       },
     });
@@ -71,7 +79,7 @@ export async function processSimulation(job: Job<SimulationJobData>) {
   } catch (error) {
     await prisma.simulation.update({
       where: { id: simulationId },
-      data: { status: "failed" },
+      data: { progress: 0, status: "failed" },
     });
     throw error;
   }
