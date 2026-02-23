@@ -48,6 +48,17 @@ describe("Normal distribution", () => {
     expect(m).toBeGreaterThan(48);
     expect(m).toBeLessThan(52);
   });
+
+  it("has standard deviation near specified stDev", () => {
+    const targetMean = 100;
+    const targetStDev = 15;
+    const samples = sampleN(() => normalSample(targetMean, targetStDev));
+    const m = mean(samples);
+    const variance = samples.reduce((acc, s) => acc + (s - m) ** 2, 0) / samples.length;
+    const stDev = Math.sqrt(variance);
+    expect(stDev).toBeGreaterThan(targetStDev - 2);
+    expect(stDev).toBeLessThan(targetStDev + 2);
+  });
 });
 
 describe("Exponential distribution", () => {
@@ -75,6 +86,15 @@ describe("Triangular distribution", () => {
       expect(s).toBeGreaterThanOrEqual(0);
       expect(s).toBeLessThanOrEqual(10);
     }
+  });
+
+  it("has mean near (min+mode+max)/3", () => {
+    const min = 0, mode = 5, max = 10;
+    const samples = sampleN(() => triangularSample(min, mode, max));
+    const m = mean(samples);
+    const expectedMean = (min + mode + max) / 3;
+    expect(m).toBeGreaterThan(expectedMean - 0.5);
+    expect(m).toBeLessThan(expectedMean + 0.5);
   });
 });
 

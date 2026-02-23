@@ -54,6 +54,17 @@ describe("computePercentiles", () => {
     expect(result["50"]).toBe(42);
     expect(result["100"]).toBe(42);
   });
+
+  it("computes accurate percentiles for large sample", () => {
+    // 1000 evenly spaced values 0-999
+    const samples = Array.from({ length: 1000 }, (_, i) => i);
+    const result = computePercentiles(samples);
+    // P10 should be near 100, P90 near 900
+    expect(result["10"]).toBeGreaterThanOrEqual(90);
+    expect(result["10"]).toBeLessThanOrEqual(110);
+    expect(result["90"]).toBeGreaterThanOrEqual(890);
+    expect(result["90"]).toBeLessThanOrEqual(910);
+  });
 });
 
 describe("runSimulation", () => {
@@ -156,5 +167,38 @@ describe("runSimulation", () => {
 
     expect(result.samples).toHaveLength(0);
     expect(result.csvData).toHaveLength(0);
+  });
+
+  it("resolves 2-level VARIABLE recursion", () => {
+    // Cost = 20, Revenue = 50
+    // SubTotal (VARIABLE) = Revenue - Cost = 30
+    // Total (tier-0 VARIABLE) = SubTotal = 30
+    const cost = makeNode({ id: 10, tier: 2, name: "Cost", unit: "20" });
+    const revenue = makeNode({ id: 11, tier: 2, name: "Revenue", unit: "50" });
+    const subTotal = makeNode({
+      id: 20,
+      tier: 1,
+      name: "SubTotal",
+      type: "VARIABLE",
+      formula: [11, "-", 10],
+    });
+    const total = makeNode({
+      id: 1,
+      tier: 0,
+      name: "Total",
+      type: "VARIABLE",
+      formula: [20],
+    });
+
+    const result = runSimulation(
+      { projectId: 1, steps: 3, activeNodeIds: [], sceneryName: "Base", year: "2024" },
+      [total, subTotal, cost, revenue],
+      PROJECT
+    );
+
+    expect(result.samples).toHaveLength(3);
+    for (const s of result.samples) {
+      expect(s).toBe(30);
+    }
   });
 });

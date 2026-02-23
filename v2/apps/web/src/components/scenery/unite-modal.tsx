@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc-client";
 import {
   Dialog,
@@ -12,33 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Database, X, Plus, Minus, Divide, Equal, Info } from "lucide-react";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Filler,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import { Line } from "react-chartjs-2";
-import dragData from "chartjs-plugin-dragdata";
+import { Database, X, Minus, Divide, Equal, Info, Plus } from "lucide-react";
 import { OPERATOR_LABELS } from "@ztris/shared";
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Filler,
-  Title,
-  Tooltip,
-  Legend,
-  dragData
-);
+import { UniteChart } from "./unite-chart";
+import { UniteControls } from "./unite-controls";
 
 /**
  *
@@ -462,116 +439,25 @@ export function UniteModal({
 
   if (!open) return null;
 
-  // --- Chart data ---
   const yearKeys = Object.keys(modelYears).sort();
-  const chartValues = yearKeys.map((k) => modelYears[k] || 0);
-  const maxValue = Math.max(...chartValues, 1);
-  const yMax = maxValue * 1.2 < 100 ? 100 : maxValue * 1.2;
-
-  const chartData = {
-    labels: yearKeys,
-    datasets: [
-      {
-        label: "#",
-        data: chartValues,
-        fill: true,
-        tension: chartValues.length > 1 ? 0.4 : 0,
-        borderWidth: chartValues.length > 1 ? 1 : 0,
-        borderColor: chartValues.length > 1 ? "#36a2eb" : "transparent",
-        pointRadius: chartValues.length === 1 ? 10 : 5,
-        pointHitRadius: 25,
-        backgroundColor: "rgba(54, 162, 235, 0.2)",
-      },
-    ],
-  };
 
   const isLocked =
     modelLocked &&
     selectedEscenary !== "#" &&
     sceneries[+selectedEscenary]?.status === 0;
 
-  const handleDragEnd = useCallback(
-    (_e: unknown, _datasetIndex: number, index: number, value: number) => {
-      const year = yearKeys[index];
-      if (!year) return;
-      handleYearValueChange(year, String(value));
-    },
-    [yearKeys]
-  );
-
-  const chartOptions = {
-    animation: false as const,
-    scales: {
-      y: {
-        min: 0,
-        max: yMax,
-        ticks: {
-          callback: function (value: any) {
-            return Number(value).toLocaleString("de-DE");
-          },
-        },
-      },
-    },
-    plugins: {
-      legend: { display: false },
-      dragData: !isLocked && !modelLocked,
-    },
-    onHover: (event: any) => {
-      if (event?.native?.target) {
-        event.native.target.style.cursor = modelLocked ? "default" : "grab";
-      }
-    },
-    ...((!isLocked && !modelLocked) ? {
-      onDragStart: (_e: any, _el: any, _ds: any, _i: any) => {
-        // could set cursor to grabbing
-      },
-      onDragEnd: handleDragEnd,
-    } : {}),
-  };
-
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <div className="space-y-2">
-            <DialogTitle
-              className="text-xl font-bold"
-              style={{ color: "#000f55" }}
-            >
-              {nodeName}
-            </DialogTitle>
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <label
-                  className="block text-sm font-semibold mb-1"
-                  style={{ color: "#000f55" }}
-                >
-                  Select a scenario
-                </label>
-                <select
-                  value={selectedEscenary}
-                  onChange={(e) => handleSelectChange(e.target.value)}
-                  disabled={showForm}
-                  className="w-full h-9 rounded-md border px-3 text-sm"
-                  style={{ color: "#000f55" }}
-                >
-                  <option value="#">Select a scenario</option>
-                  {sceneries.map((s, i) => (
-                    <option key={i} value={String(i)}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="button"
-                onClick={handleToggleCreateForm}
-                className="mt-6 w-8 h-8 rounded-full bg-[#000f55] text-white flex items-center justify-center hover:bg-[#000f55]/80"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
+          <UniteControls
+            nodeName={nodeName}
+            sceneries={sceneries}
+            selectedEscenary={selectedEscenary}
+            showForm={showForm}
+            onSelectChange={handleSelectChange}
+            onToggleCreateForm={handleToggleCreateForm}
+          />
         </DialogHeader>
 
         {loading && (
@@ -842,9 +728,13 @@ export function UniteModal({
         )}
 
         {(selectedEscenary !== "#" || showForm) && yearKeys.length > 0 && (
-          <div className="px-4">
-            <Line key={chartKey} data={chartData} options={chartOptions} />
-          </div>
+          <UniteChart
+            yearKeys={yearKeys}
+            modelYears={modelYears}
+            chartKey={chartKey}
+            isLocked={isLocked || modelLocked}
+            onYearValueChange={handleYearValueChange}
+          />
         )}
 
         <div className="flex items-center gap-4 px-5 py-2">
