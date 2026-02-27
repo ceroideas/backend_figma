@@ -224,6 +224,7 @@ export const runSimulationSchema = z.object({
   nodeIds: z.array(z.number().int()).optional(), // alias
   samples: z.array(z.number()).optional(),
   csvData: csvDataSchema.optional(),
+  operationData: z.record(z.string(), z.unknown()).nullable().optional(),
   simulation: z.string().optional(),
 });
 

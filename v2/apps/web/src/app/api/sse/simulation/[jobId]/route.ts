@@ -35,22 +35,42 @@ export async function GET(
     }
   }
 
+  const signal = req.signal;
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       const send = (data: Record<string, unknown>) => {
-        controller.enqueue(
-          encoder.encode(`data: ${JSON.stringify(data)}\n\n`)
-        );
+        try {
+          controller.enqueue(
+            encoder.encode(`data: ${JSON.stringify(data)}\n\n`)
+          );
+        } catch {
+          // Controller already closed
+        }
       };
 
       const startTime = Date.now();
+      let pollTimer: ReturnType<typeof setTimeout> | null = null;
+
+      // Clean up on client disconnect
+      const onAbort = () => {
+        if (pollTimer) clearTimeout(pollTimer);
+        try {
+          controller.close();
+        } catch {
+          // Already closed
+        }
+      };
+      signal.addEventListener("abort", onAbort);
 
       const poll = async () => {
+        // Stop if client disconnected
+        if (signal.aborted) return;
+
         // Timeout check
         if (Date.now() - startTime > TIMEOUT_MS) {
           send({ jobId, progress: 0, status: "timeout" });
-          controller.close();
+          try { controller.close(); } catch { /* already closed */ }
           return;
         }
 
@@ -61,30 +81,34 @@ export async function GET(
             select: { status: true, executionTime: true, progress: true },
           });
 
+          if (signal.aborted) return;
+
           if (!sim) {
             send({ jobId, progress: 0, status: "not_found" });
-            controller.close();
+            try { controller.close(); } catch { /* already closed */ }
             return;
           }
 
           if (sim.status === "completed") {
             send({ jobId, progress: 100, status: "completed", executionTime: sim.executionTime });
-            controller.close();
+            try { controller.close(); } catch { /* already closed */ }
             return;
           }
 
           if (sim.status === "failed") {
             send({ jobId, progress: 0, status: "failed" });
-            controller.close();
+            try { controller.close(); } catch { /* already closed */ }
             return;
           }
 
           // Still running — send real progress from DB
           send({ jobId, progress: sim.progress ?? 0, status: sim.status });
-          setTimeout(poll, POLL_INTERVAL_MS);
+          if (!signal.aborted) {
+            pollTimer = setTimeout(poll, POLL_INTERVAL_MS);
+          }
         } catch {
           send({ jobId, progress: 0, status: "error" });
-          controller.close();
+          try { controller.close(); } catch { /* already closed */ }
         }
       };
 

@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { router, protectedProcedure } from "../trpc";
+import { router, protectedProcedure, resolveProjectRole, READ_ROLES, WRITE_ROLES } from "../trpc";
 import {
   createScenerySchema,
   updateScenerySchema,
@@ -11,13 +11,17 @@ export const sceneryRouter = router({
   /**
    */
   getById: protectedProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
       const scenery = await ctx.prisma.scenery.findUnique({
         where: { id: input.id },
         include: { node: { include: { project: true } } },
       });
-      if (!scenery || scenery.node.project.userId !== ctx.user.id) {
+      if (!scenery) {
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
+      const role = await resolveProjectRole(ctx.prisma, scenery.node.projectId, ctx.user.id);
+      if (!role || !READ_ROLES.has(role)) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
       return scenery;
@@ -26,13 +30,7 @@ export const sceneryRouter = router({
   /**
    * 1. Find node and its project
    * 2. Check if scenery name already in project.sceneries, add if not
-   * 3. For ALL nodes in project (not filtered by type):
-   *    a. Check if node already has scenery with this name
-   *    b. If count == 0, create scenery:
-   *       - For the originating node: use provided years
-   *       - For other nodes: use unit value as default for all years
-   *    c. Build dynamic_years template (years after default_year, skip default_year)
-   *    d. Try to find existing scenery first (upsert behavior)
+   * 3. For ALL nodes in project: create scenery if doesn't exist
    */
   create: protectedProcedure
     .input(createScenerySchema)
@@ -44,9 +42,9 @@ export const sceneryRouter = router({
       if (!node) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Node not found" });
       }
-      if (node.project.userId !== ctx.user.id) {
-        throw new TRPCError({ code: "FORBIDDEN" });
-      }
+      const role = await resolveProjectRole(ctx.prisma, node.projectId, ctx.user.id);
+      if (!role) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!WRITE_ROLES.has(role)) throw new TRPCError({ code: "FORBIDDEN" });
 
       const project = node.project;
 
@@ -76,7 +74,6 @@ export const sceneryRouter = router({
           });
 
           if (existingCount === 0) {
-            // Build default years
             const years: Record<string, number> = {};
             const defaultValue = n.unit ? parseFloat(n.unit) || 0 : 0;
 
@@ -84,7 +81,6 @@ export const sceneryRouter = router({
               years[String(y)] = defaultValue;
             }
 
-            // Build dynamic_years (years after default_year, skip default_year itself)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const dynamicYears: Array<{ year: number; formula: any[] }> = [];
             const defaultYear = project.defaultYear ?? project.yearFrom;
@@ -135,11 +131,7 @@ export const sceneryRouter = router({
     }),
 
   /**
-   * 1. Takes data[0] (first item) as the reference
-   * 2. Find node and project
-   * 3. Add scenery name to project.sceneries if not present
-   * 4. For VARIABLE (type=2) nodes: create scenery with default (unit) values if doesn't exist
-   * 5. For CONSTANT nodes in request.data: create scenery with provided years if doesn't exist
+   * createNoPropagation — creates sceneries without propagating to all nodes
    */
   createNoPropagation: protectedProcedure
     .input(saveSceneryNoPropagationSchema)
@@ -154,9 +146,12 @@ export const sceneryRouter = router({
         where: { id: firstItem.nodeId },
         include: { project: true },
       });
-      if (!node || node.project.userId !== ctx.user.id) {
+      if (!node) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
+      const role = await resolveProjectRole(ctx.prisma, node.projectId, ctx.user.id);
+      if (!role) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!WRITE_ROLES.has(role)) throw new TRPCError({ code: "FORBIDDEN" });
 
       const project = node.project;
 
@@ -224,9 +219,7 @@ export const sceneryRouter = router({
     }),
 
   /**
-   * $s->years = $r->years;
-   * $s->dynamic_years = isset($r->dynamic_years) ? $r->dynamic_years : $s->dynamic_years;
-   * $s->status = isset($r->status) ? $r->status : $s->status;
+   * Update scenery years, dynamicYears, status
    */
   update: protectedProcedure
     .input(updateScenerySchema)
@@ -237,8 +230,12 @@ export const sceneryRouter = router({
         where: { id },
         include: { node: { include: { project: true } } },
       });
-      if (!scenery || scenery.node.project.userId !== ctx.user.id) {
+      if (!scenery) {
         throw new TRPCError({ code: "NOT_FOUND" });
+      }
+      const role = await resolveProjectRole(ctx.prisma, scenery.node.projectId, ctx.user.id);
+      if (!role || !WRITE_ROLES.has(role)) {
+        throw new TRPCError({ code: "FORBIDDEN" });
       }
 
       const updateData: Record<string, unknown> = {};

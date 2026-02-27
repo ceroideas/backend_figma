@@ -1,0 +1,179 @@
+import jsPDF from "jspdf";
+
+interface PdfExportOptions {
+  projectName: string;
+  simulationName: string;
+  sceneryName?: string;
+  year?: string;
+  steps?: number;
+  executionTime?: number;
+  samplingMethod?: string;
+  stats: {
+    mean: number;
+    median: number;
+    stdDev: number;
+    min: number;
+    max: number;
+    p5: number;
+    p95: number;
+    skewness?: number;
+    kurtosis?: number;
+    var5?: number;
+    cvar5?: number;
+  };
+  percentiles?: Record<string, number>;
+  chartImageDataUrl?: string | null;
+}
+
+const fmt = (v: number) =>
+  v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export async function exportSimulationPdf(options: PdfExportOptions): Promise<void> {
+  const {
+    projectName,
+    simulationName,
+    sceneryName,
+    year,
+    steps,
+    executionTime,
+    samplingMethod,
+    stats,
+    percentiles,
+    chartImageDataUrl,
+  } = options;
+
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 15;
+  let y = margin;
+
+  // Header
+  doc.setFillColor(23, 23, 23);
+  doc.rect(0, 0, pageWidth, 30, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.setTextColor(255, 255, 255);
+  doc.text(projectName, margin, 18);
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  doc.text(simulationName, margin, 25);
+  y = 38;
+
+  // Date
+  doc.setTextColor(100, 100, 100);
+  doc.setFontSize(9);
+  doc.text(`Generated: ${new Date().toLocaleString()}`, margin, y);
+  y += 8;
+
+  // Configuration
+  doc.setTextColor(23, 23, 23);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("Configuration", margin, y);
+  y += 6;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(80, 80, 80);
+  const configItems: string[] = [];
+  if (sceneryName) configItems.push(`Scenery: ${sceneryName}`);
+  if (year) configItems.push(`Year: ${year}`);
+  if (steps) configItems.push(`Iterations: ${steps.toLocaleString("de-DE")}`);
+  if (executionTime) configItems.push(`Execution: ${executionTime.toFixed(2)}s`);
+  if (samplingMethod) configItems.push(`Method: ${samplingMethod.toUpperCase()}`);
+  doc.text(configItems.join("  |  "), margin, y);
+  y += 10;
+
+  // Statistics table
+  doc.setTextColor(23, 23, 23);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(12);
+  doc.text("Statistics", margin, y);
+  y += 7;
+
+  const statRows: [string, string][] = [
+    ["Mean", `€${fmt(stats.mean)}`],
+    ["Median (P50)", `€${fmt(stats.median)}`],
+    ["Std Deviation", `€${fmt(stats.stdDev)}`],
+    ["90% Range", `€${fmt(stats.p5)} – €${fmt(stats.p95)}`],
+    ["Min", `€${fmt(stats.min)}`],
+    ["Max", `€${fmt(stats.max)}`],
+  ];
+  if (stats.skewness != null) statRows.push(["Skewness", stats.skewness.toFixed(3)]);
+  if (stats.kurtosis != null) statRows.push(["Kurtosis", stats.kurtosis.toFixed(3)]);
+  if (stats.var5 != null) statRows.push(["VaR (5%)", `€${fmt(stats.var5)}`]);
+  if (stats.cvar5 != null) statRows.push(["CVaR (5%)", `€${fmt(stats.cvar5)}`]);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  const colW = 70;
+  for (const [label, value] of statRows) {
+    doc.setTextColor(100, 100, 100);
+    doc.text(label, margin, y);
+    doc.setTextColor(23, 23, 23);
+    doc.text(value, margin + colW, y);
+    y += 5;
+  }
+  y += 5;
+
+  // Chart image
+  if (chartImageDataUrl) {
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = imgWidth * 0.5;
+    if (y + imgHeight > doc.internal.pageSize.getHeight() - margin) {
+      doc.addPage();
+      y = margin;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text("Distribution", margin, y);
+    y += 6;
+    try {
+      doc.addImage(chartImageDataUrl, "PNG", margin, y, imgWidth, imgHeight);
+      y += imgHeight + 8;
+    } catch {
+      // Image failed to render, skip
+    }
+  }
+
+  // Percentile table
+  if (percentiles && Object.keys(percentiles).length > 0) {
+    if (y + 20 > doc.internal.pageSize.getHeight() - margin) {
+      doc.addPage();
+      y = margin;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.setTextColor(23, 23, 23);
+    doc.text("Percentiles", margin, y);
+    y += 7;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    const pctKeys = Object.keys(percentiles);
+    const cellW = (pageWidth - margin * 2) / pctKeys.length;
+
+    // Header row
+    doc.setTextColor(100, 100, 100);
+    pctKeys.forEach((p, i) => {
+      doc.text(`${p}%`, margin + i * cellW, y, { align: "left" });
+    });
+    y += 4;
+
+    // Value row
+    doc.setTextColor(23, 23, 23);
+    Object.values(percentiles).forEach((v, i) => {
+      doc.text(`€${fmt(v)}`, margin + i * cellW, y, { align: "left" });
+    });
+    y += 8;
+  }
+
+  // Footer
+  const footerY = doc.internal.pageSize.getHeight() - 8;
+  doc.setFontSize(7);
+  doc.setTextColor(150, 150, 150);
+  doc.text("Generated by Ztris V2", margin, footerY);
+  doc.text(`Page 1`, pageWidth - margin, footerY, { align: "right" });
+
+  doc.save(`${simulationName.replace(/\s+/g, "_")}_report.pdf`);
+}

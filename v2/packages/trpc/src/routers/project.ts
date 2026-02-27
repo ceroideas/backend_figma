@@ -15,7 +15,7 @@ export const projectRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     return ctx.prisma.project.findMany({
       where: { userId: ctx.user.id },
-      orderBy: { id: "desc" },
+      orderBy: { createdAt: "desc" },
     });
   }),
 
@@ -102,15 +102,26 @@ export const projectRouter = router({
 
       const updateData: Record<string, unknown> = {};
       if (thumb) updateData.thumb = thumbName;
-      if (data.defaultYear) updateData.defaultYear = data.defaultYear;
-      if (data.lineColor) updateData.lineColor = data.lineColor;
-      if (data.defaultGrowth) updateData.defaultGrowth = data.defaultGrowth;
-      if (data.defaultGrowthPercentage) updateData.defaultGrowthPercentage = data.defaultGrowthPercentage;
-      if (data.name) updateData.name = data.name;
-      if (data.yearFrom) updateData.yearFrom = data.yearFrom;
-      if (data.yearTo) updateData.yearTo = data.yearTo;
-      if (data.sceneryNames) updateData.sceneryNames = data.sceneryNames;
-      if (data.status) updateData.status = data.status;
+      if (data.defaultYear !== undefined) updateData.defaultYear = data.defaultYear;
+      if (data.lineColor !== undefined) updateData.lineColor = data.lineColor;
+      if (data.defaultGrowth !== undefined) updateData.defaultGrowth = data.defaultGrowth;
+      if (data.defaultGrowthPercentage !== undefined) updateData.defaultGrowthPercentage = data.defaultGrowthPercentage;
+      if (data.name !== undefined) {
+        updateData.name = data.name;
+        if (data.name) {
+          updateData.slug = generateSlug(data.name, id);
+        }
+      }
+      if (data.yearFrom !== undefined) updateData.yearFrom = data.yearFrom;
+      if (data.yearTo !== undefined) updateData.yearTo = data.yearTo;
+      if (data.sceneryNames !== undefined) updateData.sceneryNames = data.sceneryNames;
+      if (data.status !== undefined) updateData.status = data.status;
+      if (data.description !== undefined) updateData.description = data.description;
+      if (data.coverPrompt !== undefined) updateData.coverPrompt = data.coverPrompt;
+      if (data.coverStyle !== undefined) updateData.coverStyle = data.coverStyle;
+      if (data.nodeColorVariable !== undefined) updateData.nodeColorVariable = data.nodeColorVariable;
+      if (data.nodeColorMain !== undefined) updateData.nodeColorMain = data.nodeColorMain;
+      if (data.nodeColorConstant !== undefined) updateData.nodeColorConstant = data.nodeColorConstant;
 
       return ctx.prisma.project.update({
         where: { id },
@@ -200,11 +211,17 @@ export const projectRouter = router({
         if (updates.yearFrom !== undefined) updateData.yearFrom = updates.yearFrom;
         if (updates.yearTo !== undefined) updateData.yearTo = updates.yearTo;
         if (sceneryNames !== undefined) updateData.sceneryNames = sceneryNames;
-        if (updates.status) updateData.status = updates.status;
-        if (updates.defaultYear) updateData.defaultYear = updates.defaultYear;
-        if (updates.lineColor) updateData.lineColor = updates.lineColor;
-        if (updates.defaultGrowth) updateData.defaultGrowth = updates.defaultGrowth;
-        if (updates.defaultGrowthPercentage) updateData.defaultGrowthPercentage = updates.defaultGrowthPercentage;
+        if (updates.status !== undefined) updateData.status = updates.status;
+        if (updates.defaultYear !== undefined) updateData.defaultYear = updates.defaultYear;
+        if (updates.lineColor !== undefined) updateData.lineColor = updates.lineColor;
+        if (updates.defaultGrowth !== undefined) updateData.defaultGrowth = updates.defaultGrowth;
+        if (updates.defaultGrowthPercentage !== undefined) updateData.defaultGrowthPercentage = updates.defaultGrowthPercentage;
+        if (updates.description !== undefined) updateData.description = updates.description;
+        if (updates.coverPrompt !== undefined) updateData.coverPrompt = updates.coverPrompt;
+        if (updates.coverStyle !== undefined) updateData.coverStyle = updates.coverStyle;
+        if (updates.nodeColorVariable !== undefined) updateData.nodeColorVariable = updates.nodeColorVariable;
+        if (updates.nodeColorMain !== undefined) updateData.nodeColorMain = updates.nodeColorMain;
+        if (updates.nodeColorConstant !== undefined) updateData.nodeColorConstant = updates.nodeColorConstant;
 
         return tx.project.update({
           where: { id },
