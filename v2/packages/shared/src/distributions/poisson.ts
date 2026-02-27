@@ -2,14 +2,14 @@
  * Poisson distribution sampling.
  * Knuth's algorithm.
  */
-export function poissonSample(lambda: number): number {
+export function poissonSample(lambda: number, rng: () => number = Math.random): number {
   const L = Math.exp(-lambda);
   let k = 0;
   let p = 1;
 
   do {
     k++;
-    p *= Math.random();
+    p *= rng();
   } while (p > L);
 
   return k - 1;

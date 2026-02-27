@@ -2,9 +2,15 @@ import { describe, it, expect } from "vitest";
 import { runSimulation, computePercentiles } from "../engine";
 import type { NodeWithSceneries, ProjectData } from "../../formula/types";
 
-function makeNode(overrides: Partial<NodeWithSceneries> & { id: number }): NodeWithSceneries {
+// Stable test UUIDs for deterministic tests
+const UUID_1 = "00000000-0000-0000-0000-000000000001";
+const UUID_10 = "00000000-0000-0000-0000-000000000010";
+const UUID_11 = "00000000-0000-0000-0000-000000000011";
+const UUID_20 = "00000000-0000-0000-0000-000000000020";
+
+function makeNode(overrides: Partial<NodeWithSceneries> & { id: string }): NodeWithSceneries {
   return {
-    projectId: 1,
+    projectId: "project-1",
     parentNodeId: null,
     tier: 1,
     name: `Node ${overrides.id}`,
@@ -27,7 +33,7 @@ function makeNode(overrides: Partial<NodeWithSceneries> & { id: number }): NodeW
 }
 
 const PROJECT: ProjectData = {
-  id: 1,
+  id: "project-1",
   yearFrom: 2024,
   yearTo: 2026,
   sceneryNames: ["Base"],
@@ -69,9 +75,9 @@ describe("computePercentiles", () => {
 
 describe("runSimulation", () => {
   it("returns empty results when no tier-0 node exists", () => {
-    const nodes = [makeNode({ id: 1, tier: 1 })];
+    const nodes = [makeNode({ id: UUID_1, tier: 1 })];
     const result = runSimulation(
-      { projectId: 1, steps: 10, activeNodeIds: [], sceneryName: "Base", year: "2024" },
+      { projectId: "project-1", steps: 10, activeNodeIds: [], sceneryName: "Base", year: "2024" },
       nodes,
       PROJECT
     );
@@ -81,18 +87,18 @@ describe("runSimulation", () => {
 
   it("runs simulation with constant (non-active) nodes", () => {
     // tier-0 node with formula referencing two CONSTANT children
-    const childA = makeNode({ id: 10, tier: 1, name: "Revenue", unit: "100" });
-    const childB = makeNode({ id: 20, tier: 1, name: "Cost", unit: "40" });
+    const childA = makeNode({ id: UUID_10, tier: 1, name: "Revenue", unit: "100" });
+    const childB = makeNode({ id: UUID_20, tier: 1, name: "Cost", unit: "40" });
     const root = makeNode({
-      id: 1,
+      id: UUID_1,
       tier: 0,
       name: "Profit",
       type: "VARIABLE",
-      formula: [10, "-", 20],
+      formula: [UUID_10, "-", UUID_20],
     });
 
     const result = runSimulation(
-      { projectId: 1, steps: 5, activeNodeIds: [], sceneryName: "Base", year: "2024" },
+      { projectId: "project-1", steps: 5, activeNodeIds: [], sceneryName: "Base", year: "2024" },
       [root, childA, childB],
       PROJECT
     );
@@ -108,22 +114,22 @@ describe("runSimulation", () => {
 
   it("runs simulation with distribution sampling (active nodes)", () => {
     const child = makeNode({
-      id: 10,
+      id: UUID_10,
       tier: 1,
       name: "Revenue",
       unit: "100",
       distributionShape: [{ name: "Uniform", min: 80, max: 120 }],
     });
     const root = makeNode({
-      id: 1,
+      id: UUID_1,
       tier: 0,
       name: "Total",
       type: "VARIABLE",
-      formula: [10],
+      formula: [UUID_10],
     });
 
     const result = runSimulation(
-      { projectId: 1, steps: 100, activeNodeIds: [10], sceneryName: "Base", year: "2024" },
+      { projectId: "project-1", steps: 100, activeNodeIds: [UUID_10], sceneryName: "Base", year: "2024" },
       [root, child],
       PROJECT
     );
@@ -137,12 +143,12 @@ describe("runSimulation", () => {
   });
 
   it("calls onProgress callback", () => {
-    const child = makeNode({ id: 10, tier: 1, unit: "50" });
-    const root = makeNode({ id: 1, tier: 0, type: "VARIABLE", formula: [10] });
+    const child = makeNode({ id: UUID_10, tier: 1, unit: "50" });
+    const root = makeNode({ id: UUID_1, tier: 0, type: "VARIABLE", formula: [UUID_10] });
 
     const progressCalls: [number, number][] = [];
     runSimulation(
-      { projectId: 1, steps: 300, activeNodeIds: [], sceneryName: "Base", year: "2024" },
+      { projectId: "project-1", steps: 300, activeNodeIds: [], sceneryName: "Base", year: "2024" },
       [root, child],
       PROJECT,
       (current, total) => progressCalls.push([current, total])
@@ -156,11 +162,11 @@ describe("runSimulation", () => {
   });
 
   it("handles zero steps", () => {
-    const root = makeNode({ id: 1, tier: 0, type: "VARIABLE", formula: [10] });
-    const child = makeNode({ id: 10, tier: 1, unit: "5" });
+    const root = makeNode({ id: UUID_1, tier: 0, type: "VARIABLE", formula: [UUID_10] });
+    const child = makeNode({ id: UUID_10, tier: 1, unit: "5" });
 
     const result = runSimulation(
-      { projectId: 1, steps: 0, activeNodeIds: [], sceneryName: "Base", year: "2024" },
+      { projectId: "project-1", steps: 0, activeNodeIds: [], sceneryName: "Base", year: "2024" },
       [root, child],
       PROJECT
     );
@@ -173,25 +179,25 @@ describe("runSimulation", () => {
     // Cost = 20, Revenue = 50
     // SubTotal (VARIABLE) = Revenue - Cost = 30
     // Total (tier-0 VARIABLE) = SubTotal = 30
-    const cost = makeNode({ id: 10, tier: 2, name: "Cost", unit: "20" });
-    const revenue = makeNode({ id: 11, tier: 2, name: "Revenue", unit: "50" });
+    const cost = makeNode({ id: UUID_10, tier: 2, name: "Cost", unit: "20" });
+    const revenue = makeNode({ id: UUID_11, tier: 2, name: "Revenue", unit: "50" });
     const subTotal = makeNode({
-      id: 20,
+      id: UUID_20,
       tier: 1,
       name: "SubTotal",
       type: "VARIABLE",
-      formula: [11, "-", 10],
+      formula: [UUID_11, "-", UUID_10],
     });
     const total = makeNode({
-      id: 1,
+      id: UUID_1,
       tier: 0,
       name: "Total",
       type: "VARIABLE",
-      formula: [20],
+      formula: [UUID_20],
     });
 
     const result = runSimulation(
-      { projectId: 1, steps: 3, activeNodeIds: [], sceneryName: "Base", year: "2024" },
+      { projectId: "project-1", steps: 3, activeNodeIds: [], sceneryName: "Base", year: "2024" },
       [total, subTotal, cost, revenue],
       PROJECT
     );

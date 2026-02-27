@@ -6,14 +6,14 @@ import { useRouter } from "next/navigation";
 export default function SimulationDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string; simSlug: string }>;
+  params: Promise<{ id: string; simId: string }>;
 }) {
-  const { slug, simSlug } = use(params);
+  const { id, simId } = use(params);
   const router = useRouter();
 
   useEffect(() => {
-    router.replace(`/project/${slug}/simulate?sim=${simSlug}`);
-  }, [slug, simSlug, router]);
+    router.replace(`/project/${id}/simulate?sim=${simId}`);
+  }, [id, simId, router]);
 
   return (
     <div className="flex items-center justify-center min-h-[100dvh]">

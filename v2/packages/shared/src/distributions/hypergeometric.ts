@@ -5,7 +5,8 @@
 export function hypergeometricSample(
   populationSize: number,
   successCount: number,
-  draws: number
+  draws: number,
+  rng: () => number = Math.random
 ): number {
   // Build population array: successCount items marked as 1, rest as 0
   const population: number[] = [];
@@ -15,7 +16,7 @@ export function hypergeometricSample(
 
   // Fisher-Yates shuffle
   for (let i = population.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [population[i], population[j]] = [population[j], population[i]];
   }
 

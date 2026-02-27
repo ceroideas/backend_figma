@@ -3,11 +3,11 @@
 import { useMemo } from "react";
 
 interface NodeData {
-  id: number;
+  id: string;
   name: string;
   tier: number;
   type: string;
-  parentNodeId: number | null;
+  parentNodeId: string | null;
   unit: string | null;
   formula: unknown;
 }
@@ -88,7 +88,7 @@ function TreeNode({ node, depth }: { node: TreeNodeItem; depth: number }) {
 }
 
 function buildTree(nodes: NodeData[]): TreeNodeItem[] {
-  const map = new Map<number, TreeNodeItem>();
+  const map = new Map<string, TreeNodeItem>();
   for (const n of nodes) {
     map.set(n.id, { ...n, children: [] });
   }

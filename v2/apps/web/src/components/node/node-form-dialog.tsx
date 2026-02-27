@@ -22,9 +22,12 @@ import {
   DistributionChartPreview,
   DistributionParams,
 } from "@/components/shared/distribution-chart";
-import { evaluateExpression, OPERATORS, OPERATOR_LABELS } from "@ztris/shared";
+import { evaluateExpression, OPERATORS, OPERATOR_LABELS, type CalcItem as SharedCalcItem } from "@ztris/shared";
 import { NodeFormFields } from "./node-form-fields";
 import { FormulaBuilder } from "./formula-builder";
+import { AllYearsModal } from "./all-years-modal";
+import { DistributionGuideModal } from "./distribution-guide-modal";
+import { HelpCircle, ChevronDown, ChevronRight } from "lucide-react";
 
 /**
  *
@@ -44,47 +47,48 @@ import { FormulaBuilder } from "./formula-builder";
 interface CalcItem {
   name: string;
   operator: boolean;
-  id?: number | string;
+  id?: string;
   img?: string;
 }
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  projectId: number;
-  parentNodeId: number | null;
+  projectId: string;
+  parentNodeId: string | null;
   editNode: {
-    id: number;
+    id: string;
     name: string;
     description: string | null;
     type: string;
     unit: string | null;
+    displayFormat: string | null;
     tier: number;
     formula: unknown;
     newFormula: unknown;
     distributionShape: unknown;
     sceneries: Array<{
-      id: number;
+      id: string;
       name: string;
       years: unknown;
       dynamicYears: unknown;
     }>;
   } | null | undefined;
   project: {
-    id: number;
+    id: string;
     yearFrom: number;
     yearTo: number;
     defaultYear: number | null;
     sceneryNames: unknown;
     nodes: Array<{
-      id: number;
+      id: string;
       name: string;
       tier: number;
       type: string;
     }>;
   };
   selectedScenery?: number;
-  onOpenUnite?: (nodeId: number, sceneryId: number) => void;
+  onOpenUnite?: (nodeId: string, sceneryId: string) => void;
 }
 
 // ============================================================
@@ -112,18 +116,31 @@ export function NodeFormDialog({
   const [loading, setLoading] = useState(false);
 
   const [calculos, setCalculos] = useState<CalcItem[]>([]);
-  const [sendOperations, setSendOperations] = useState<(number | string)[]>([]);
+  const [sendOperations, setSendOperations] = useState<string[]>([]);
 
   const [distShape, setDistShape] = useState<DistributionShape>({
     ...defaultDistShape,
   });
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showAllYearsModal, setShowAllYearsModal] = useState(false);
+  const [showDistGuide, setShowDistGuide] = useState(false);
 
-  const [sceneryId, setSceneryId] = useState<number | null>(null);
+  const [sceneryId, setSceneryId] = useState<string | null>(null);
   const [sceneryYears, setSceneryYears] = useState<Record<string, number>>({});
 
   const [chartKey, setChartKey] = useState(0);
+
+  // --- Assumption metadata state ---
+  const [showAssumptions, setShowAssumptions] = useState(false);
+  const [assumptionSource, setAssumptionSource] = useState("");
+  const [assumptionOwner, setAssumptionOwner] = useState("");
+  const [assumptionNotes, setAssumptionNotes] = useState("");
+  const [constraintMin, setConstraintMin] = useState("");
+  const [constraintMax, setConstraintMax] = useState("");
+  const [fitMethod, setFitMethod] = useState("");
+  type DisplayFormatOption = "currency" | "percent" | "integer" | "decimal" | "multiplier" | null;
+  const [displayFormat, setDisplayFormat] = useState<DisplayFormatOption>(null);
 
   // --- Determine tier ---
   const parentNode = parentNodeId
@@ -144,10 +161,27 @@ export function NodeFormDialog({
       setVariableName(editNode.name);
       setVariableDescription(editNode.description ?? "");
 
-      const formula = editNode.formula as (number | string)[] | null;
+      const formula = editNode.formula as string[] | null;
       const newFormula = editNode.newFormula as CalcItem[] | null;
-      setCalcusos(newFormula ?? []);
       setSendOperations(formula ?? []);
+
+      // If newFormula exists, use it directly; otherwise reconstruct from formula tokens
+      if (newFormula && newFormula.length > 0) {
+        setCalcusos(newFormula);
+      } else if (formula && formula.length > 0) {
+        const reconstructed: CalcItem[] = formula.map((token) => {
+          const isOperator = (OPERATORS as readonly string[]).includes(token) || token in OPERATOR_LABELS;
+          if (!isOperator) {
+            // Token is a node ID (UUID) or a custom numeric value
+            const node = project.nodes.find((n) => n.id === token);
+            return { name: node?.name ?? token, operator: false, id: token };
+          }
+          return { name: token, operator: true, id: token };
+        });
+        setCalcusos(reconstructed);
+      } else {
+        setCalcusos([]);
+      }
 
       const shapes = editNode.distributionShape as DistributionShape[] | null;
       if (shapes && shapes.length > 0) {
@@ -164,6 +198,16 @@ export function NodeFormDialog({
         setSceneryYears(years);
       }
 
+      // Load assumption metadata
+      const ed = editNode as any;
+      setAssumptionSource(ed?.assumptionSource ?? "");
+      setAssumptionOwner(ed?.assumptionOwner ?? "");
+      setAssumptionNotes(ed?.assumptionNotes ?? "");
+      setConstraintMin(ed?.constraintMin != null ? String(ed.constraintMin) : "");
+      setConstraintMax(ed?.constraintMax != null ? String(ed.constraintMax) : "");
+      setFitMethod(ed?.fitMethod ?? "");
+      setDisplayFormat((editNode.displayFormat as DisplayFormatOption) ?? null);
+
       setLoading(false);
       setChartKey((k) => k + 1);
     } else if (open && !isEditing) {
@@ -177,6 +221,14 @@ export function NodeFormDialog({
       setDistShape({ ...defaultDistShape });
       setSceneryId(null);
       setSceneryYears({});
+      setAssumptionSource("");
+      setAssumptionOwner("");
+      setAssumptionNotes("");
+      setConstraintMin("");
+      setConstraintMax("");
+      setFitMethod("");
+      setDisplayFormat(null);
+      setShowAssumptions(false);
       setChartKey((k) => k + 1);
     }
   }, [open, editNode, isEditing, selectedScenery, defaultYear, tier]);
@@ -186,7 +238,6 @@ export function NodeFormDialog({
   }
 
   // --- tRPC mutations ---
-  // @ts-expect-error - tRPC type instantiation too deep with Prisma JSON types
   const createNode = trpc.node.create.useMutation({
     onSuccess: () => {
       utils.project.getById.invalidate({ id: projectId });
@@ -220,7 +271,7 @@ export function NodeFormDialog({
 
   /**
    */
-  function addVariable(variable: { id: number; name: string }) {
+  function addVariable(variable: { id: string; name: string }) {
     if (calculos.length > 0 && !calculos[calculos.length - 1].operator) {
       toast.error("Add an operator between variables");
       return;
@@ -319,10 +370,21 @@ export function NodeFormDialog({
       ],
     };
 
+    const assumptionData = {
+      assumptionSource: assumptionSource || null,
+      assumptionOwner: assumptionOwner || null,
+      assumptionNotes: assumptionNotes || null,
+      constraintMin: constraintMin ? parseFloat(constraintMin) : null,
+      constraintMax: constraintMax ? parseFloat(constraintMax) : null,
+      fitMethod: fitMethod || null,
+      displayFormat: displayFormat || null,
+    };
+
     if (isEditing && editNode) {
       updateNode.mutate({
         id: editNode.id,
         ...data,
+        ...assumptionData,
         newFormula: data.newFormula as any,
       });
 
@@ -339,6 +401,7 @@ export function NodeFormDialog({
         parentNodeId: parentNodeId,
         tier,
         ...data,
+        ...assumptionData,
         newFormula: data.newFormula as any,
         hiddenTable: false,
         hiddenNode: false,
@@ -355,7 +418,7 @@ export function NodeFormDialog({
 
   function confirmDelete() {
     if (!editNode) return;
-    deleteNodeMut.mutate({ id: editNode.id });
+    deleteNodeMut.mutate({ id: editNode.id as any });
     setShowDeleteConfirm(false);
   }
 
@@ -407,10 +470,11 @@ export function NodeFormDialog({
       // Build expression string from formula tokens
       const parts: string[] = [];
       for (const token of sendOperations) {
-        if (typeof token === "number") {
-          // Look up the node's value from scenery data
+        const isOperator = (OPERATORS as readonly string[]).includes(token) || token in OPERATOR_LABELS;
+        if (!isOperator) {
+          // Token is a node ID (UUID) or a custom numeric value — look up the node's value from scenery data
           const node = editNode
-            ? (project.nodes as Array<{ id: number; name: string; tier: number; type: string; sceneries?: Array<{ name: string; years: unknown }> }>)
+            ? (project.nodes as Array<{ id: string; name: string; tier: number; type: string; sceneries?: Array<{ name: string; years: unknown }> }>)
                 .find((n) => n.id === token)
             : null;
           if (node && "sceneries" in node && Array.isArray((node as any).sceneries)) {
@@ -422,9 +486,10 @@ export function NodeFormDialog({
               continue;
             }
           }
-          parts.push("0");
+          // If not found as a node, treat as a literal numeric string
+          parts.push(token);
         } else {
-          parts.push(String(token));
+          parts.push(token);
         }
       }
       const result = evaluateExpression(parts.join(" "));
@@ -466,7 +531,7 @@ export function NodeFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-lg max-h-[90vh] overflow-y-auto"
+        className="max-w-5xl w-full max-h-[90vh] overflow-y-auto"
         onClose={() => onOpenChange(false)}
       >
         <DialogHeader>
@@ -477,12 +542,12 @@ export function NodeFormDialog({
 
         {loading && (
           <div className="flex justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-neutral-200 border-t-neutral-600" />
           </div>
         )}
 
         {!loading && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <NodeFormFields
               constante={constante}
               variableName={variableName}
@@ -511,74 +576,204 @@ export function NodeFormDialog({
             )}
 
             {constante && (
-              <div>
-                <Label className="text-sm">Edit Values</Label>
-                <div className="flex items-center gap-2 mt-2">
-                  <div className="flex items-center rounded-lg overflow-hidden border flex-1">
-                    <span className="px-3 py-2 bg-cyan-100 text-[#000f55] text-sm font-medium whitespace-nowrap">
-                      {defaultYear} :
-                    </span>
-                    <input
-                      type="text"
-                      value={variableUnidad}
-                      onChange={(e) => handleUnitChange(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (
-                          !/[0-9%.\\-]/.test(e.key) &&
-                          e.key !== "Backspace" &&
-                          e.key !== "Tab"
-                        ) {
-                          e.preventDefault();
-                        }
-                      }}
-                      className="px-3 py-2 bg-cyan-100 text-[#000f55] text-sm border-l w-32 outline-none"
-                    />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Left column: Value editor */}
+                <div>
+                  <Label className="text-sm">Edit Values</Label>
+                  <div className="flex items-center gap-3 mt-2">
+                    <div className="flex items-center rounded-lg overflow-hidden border border-neutral-200 flex-1">
+                      <span className="px-3 py-2.5 bg-neutral-100 text-neutral-600 text-sm font-semibold whitespace-nowrap">
+                        {defaultYear} :
+                      </span>
+                      <input
+                        type="text"
+                        value={variableUnidad}
+                        onChange={(e) => handleUnitChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (
+                            !/[0-9%.\\-]/.test(e.key) &&
+                            e.key !== "Backspace" &&
+                            e.key !== "Tab"
+                          ) {
+                            e.preventDefault();
+                          }
+                        }}
+                        className="px-3 py-2.5 bg-neutral-50 text-neutral-900 text-base border-l border-neutral-200 w-40 outline-none focus:bg-white transition-colors"
+                      />
+                    </div>
+                    {isEditing && sceneryId && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllYearsModal(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 text-sm font-medium text-neutral-600 whitespace-nowrap cursor-pointer hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+                      >
+                        All years
+                      </button>
+                    )}
                   </div>
-                  {isEditing && sceneryId && (
-                    <button
-                      type="button"
-                      onClick={handleOpenUnite}
-                      className="text-[#000f55] text-sm whitespace-nowrap cursor-pointer hover:underline"
-                      style={{
-                        fontWeight: 400,
-                        fontSize: "14px",
-                        lineHeight: "17.5px",
-                      }}
-                    >
-                      Ver todos los años
-                    </button>
-                  )}
+
+                  {/* Display format selector */}
+                  <div className="mt-3">
+                    <Label className="text-xs text-neutral-500">Display as</Label>
+                    <div className="flex rounded-lg border border-neutral-200/60 overflow-hidden mt-1.5 w-fit">
+                      {([
+                        { key: null, label: "Auto", hint: "Infer from unit" },
+                        { key: "currency", label: "€", hint: "Currency" },
+                        { key: "percent", label: "%", hint: "Percentage" },
+                        { key: "integer", label: "#", hint: "Integer" },
+                        { key: "decimal", label: ".00", hint: "Decimal" },
+                        { key: "multiplier", label: "×", hint: "Multiplier" },
+                      ] as const).map((opt) => (
+                        <button
+                          key={String(opt.key)}
+                          type="button"
+                          title={opt.hint}
+                          onClick={() => setDisplayFormat(opt.key)}
+                          className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+                            displayFormat === opt.key
+                              ? "bg-teal-600 text-white"
+                              : "bg-white text-neutral-500 hover:bg-neutral-50"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-sm">Distribution shape</Label>
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={distShape.name}
+                          onChange={(e) => {
+                            setDistShape((prev) => ({
+                              ...prev,
+                              name: e.target.value,
+                            }));
+                            setChartKey((k) => k + 1);
+                          }}
+                          className="h-9 rounded-lg border border-neutral-200 px-3 text-sm text-neutral-600 focus:outline-none focus:ring-2 focus:ring-teal-300/50"
+                        >
+                          {DISTRIBUTION_NAMES.map((name) => (
+                            <option key={name} value={name}>
+                              {name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => setShowDistGuide(true)}
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg border border-neutral-200 text-neutral-400 hover:text-neutral-700 hover:border-neutral-300 transition-colors cursor-pointer"
+                          title="Distribution guide"
+                        >
+                          <HelpCircle className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <DistributionParams dist={distShape} onChange={updateDistParam} />
+                  </div>
                 </div>
 
-                <div className="mt-4">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-sm">Distribution shape</Label>
-                    <select
-                      value={distShape.name}
-                      onChange={(e) => {
-                        setDistShape((prev) => ({
-                          ...prev,
-                          name: e.target.value,
-                        }));
-                        setChartKey((k) => k + 1);
-                      }}
-                      className="h-8 rounded border px-2 text-xs"
-                    >
-                      {DISTRIBUTION_NAMES.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
+                {/* Right column: Distribution chart preview */}
+                <div>
+                  <Label className="text-sm">Distribution Preview</Label>
+                  <div className="mt-2">
+                    <DistributionChartPreview dist={distShape} chartKey={chartKey} />
                   </div>
-
-                  {/* Now uses shared DistributionChartPreview component */}
-                  <DistributionChartPreview dist={distShape} chartKey={chartKey} />
-
-                  {/* Now uses shared DistributionParams component */}
-                  <DistributionParams dist={distShape} onChange={updateDistParam} />
                 </div>
               </div>
+            )}
+            {/* Assumptions Section (Collapsible) — constants only */}
+            {constante && (
+            <div className="border border-neutral-200/60 rounded-xl overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowAssumptions(!showAssumptions)}
+                className="flex items-center justify-between w-full px-4 py-3 bg-neutral-50 hover:bg-teal-50 transition-colors text-left"
+              >
+                <span className="text-sm font-medium text-neutral-700">
+                  Assumption Metadata
+                </span>
+                {showAssumptions ? (
+                  <ChevronDown className="h-4 w-4 text-neutral-400" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-neutral-400" />
+                )}
+              </button>
+              {showAssumptions && (
+                <div className="p-4 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-xs text-neutral-500">Source</Label>
+                      <Input
+                        value={assumptionSource}
+                        onChange={(e) => setAssumptionSource(e.target.value)}
+                        placeholder="e.g. Market data Q3 2025"
+                        className="mt-1 h-9 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-neutral-500">Owner</Label>
+                      <Input
+                        value={assumptionOwner}
+                        onChange={(e) => setAssumptionOwner(e.target.value)}
+                        placeholder="e.g. Finance team"
+                        className="mt-1 h-9 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-xs text-neutral-500">Fit Method</Label>
+                      <select
+                        value={fitMethod}
+                        onChange={(e) => setFitMethod(e.target.value)}
+                        className="mt-1 h-9 w-full rounded-lg border border-neutral-200 px-3 text-sm text-neutral-600 focus:outline-none focus:ring-2 focus:ring-teal-300/50"
+                      >
+                        <option value="">Select...</option>
+                        <option value="MLE">MLE (Maximum Likelihood)</option>
+                        <option value="Expert estimate">Expert estimate</option>
+                        <option value="Historical">Historical data</option>
+                        <option value="Regression">Regression fit</option>
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <Label className="text-xs text-neutral-500">Constraint Min</Label>
+                        <Input
+                          type="number"
+                          value={constraintMin}
+                          onChange={(e) => setConstraintMin(e.target.value)}
+                          placeholder="—"
+                          className="mt-1 h-9 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <Label className="text-xs text-neutral-500">Constraint Max</Label>
+                        <Input
+                          type="number"
+                          value={constraintMax}
+                          onChange={(e) => setConstraintMax(e.target.value)}
+                          placeholder="—"
+                          className="mt-1 h-9 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="text-xs text-neutral-500">Notes</Label>
+                    <textarea
+                      value={assumptionNotes}
+                      onChange={(e) => setAssumptionNotes(e.target.value)}
+                      placeholder="Justification, caveats, or references..."
+                      rows={2}
+                      className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-600 focus:outline-none focus:ring-2 focus:ring-teal-300/50 resize-none"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
             )}
           </div>
         )}
@@ -588,7 +783,7 @@ export function NodeFormDialog({
             <Button
               type="button"
               variant="outline"
-              className="border-red-200 text-red-600 hover:bg-red-50"
+              className="border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300"
               onClick={handleDelete}
             >
               Delete variable
@@ -598,17 +793,17 @@ export function NodeFormDialog({
             type="button"
             onClick={handleSubmit}
             disabled={isPending}
-            className="bg-[#000f55] text-white hover:bg-[#000f55]/90"
+            className="bg-teal-600 text-white hover:bg-teal-700"
           >
             {isPending ? "Saving..." : "Save changes"}
           </Button>
         </DialogFooter>
 
         {showTypeChangeWarning && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
-            <div className="bg-white rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
-              <h3 className="text-lg font-bold mb-2">Change type?</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-modal">
+            <div className="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl border border-neutral-200/60">
+              <h3 className="text-base font-bold text-neutral-900 mb-2">Change type?</h3>
+              <p className="text-sm text-neutral-500 mb-5">
                 Changing the node type may cause associated data to be lost. Do you want to continue?
               </p>
               <div className="flex gap-2 justify-end">
@@ -624,7 +819,6 @@ export function NodeFormDialog({
                 </Button>
                 <Button
                   size="sm"
-                  className="bg-[#000f55] text-white"
                   onClick={confirmTypeChange}
                 >
                   Yes, change
@@ -635,10 +829,10 @@ export function NodeFormDialog({
         )}
 
         {showDeleteConfirm && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
-            <div className="bg-white rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
-              <h3 className="text-lg font-bold mb-2">Are you sure?</h3>
-              <p className="text-sm text-muted-foreground mb-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center backdrop-modal">
+            <div className="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl border border-neutral-200/60">
+              <h3 className="text-base font-bold text-neutral-900 mb-2">Are you sure?</h3>
+              <p className="text-sm text-neutral-500 mb-5">
                 You will not be able to reverse this action.
               </p>
               <div className="flex gap-2 justify-end">
@@ -662,6 +856,37 @@ export function NodeFormDialog({
           </div>
         )}
       </DialogContent>
+
+      <DistributionGuideModal
+        open={showDistGuide}
+        onOpenChange={setShowDistGuide}
+        currentDistName={distShape.name}
+        onSelectDistribution={(name) => {
+          setDistShape((prev) => ({ ...prev, name }));
+          setChartKey((k) => k + 1);
+        }}
+      />
+
+      {isEditing && sceneryId && (
+        <AllYearsModal
+          open={showAllYearsModal}
+          onOpenChange={setShowAllYearsModal}
+          nodeName={variableName}
+          years={sceneryYears}
+          defaultYear={defaultYear}
+          yearFrom={project.yearFrom}
+          yearTo={project.yearTo}
+          onSave={(updatedYears) => {
+            setSceneryYears(updatedYears);
+            const defaultVal = updatedYears[String(defaultYear)];
+            if (defaultVal !== undefined) {
+              setVariableUnidad(String(defaultVal));
+            }
+            updateSceneryMut.mutate({ id: sceneryId, years: updatedYears });
+            utils.project.getById.invalidate({ id: projectId });
+          }}
+        />
+      )}
     </Dialog>
   );
 }

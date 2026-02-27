@@ -2,12 +2,12 @@
  * Log-normal distribution sampling.
  * Uses Box-Muller on log scale.
  */
-export function lognormalSample(mean: number, stDev: number): number {
+export function lognormalSample(mean: number, stDev: number, rng: () => number = Math.random): number {
   const mu = Math.log(mean);
   const sigma = stDev / mean;
 
-  const u1 = Math.random();
-  const u2 = Math.random();
+  const u1 = rng();
+  const u2 = rng();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 
   return Math.exp(mu + sigma * z);

@@ -1,10 +1,17 @@
 export type FormulaToken = number | string;
 export type Formula = FormulaToken[];
 
+export interface CalcItem {
+  name: string;
+  operator: boolean;
+  id?: number | string;
+  img?: string;
+}
+
 export interface NodeWithSceneries {
-  id: number;
-  projectId: number;
-  parentNodeId: number | null;
+  id: string;
+  projectId: string;
+  parentNodeId: string | null;
   tier: number;
   name: string;
   description: string | null;
@@ -24,8 +31,8 @@ export interface NodeWithSceneries {
 }
 
 export interface SceneryData {
-  id: number;
-  nodeId: number;
+  id: string;
+  nodeId: string;
   name: string;
   years: Record<string, number>;
   dynamicYears: DynamicYear[] | null;
@@ -64,7 +71,7 @@ export interface DistributionShape {
 }
 
 export interface ProjectData {
-  id: number;
+  id: string;
   yearFrom: number;
   yearTo: number;
   sceneryNames: string[];

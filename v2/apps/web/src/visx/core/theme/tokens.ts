@@ -19,7 +19,7 @@ export const tokens = {
       red: '#c15a50',             // Editorial red for negative
       emerald: '#3a9a6e',         // Positive / growth
       amber: '#d4a340',           // Warm accent
-      violet: '#7e6bae',          // Supplementary
+      lagoon: '#0d9488',          // Teal supplementary
       orange: '#cc7a3c',          // Warm supplementary
       pink: '#b85e80',            // Supplementary
       rose: '#ad8c97',            // Muted supplementary

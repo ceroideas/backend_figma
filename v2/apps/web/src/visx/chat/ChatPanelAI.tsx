@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport } from 'ai';
 import ReactMarkdown from 'react-markdown';
@@ -12,23 +12,27 @@ import { getRecommendableCharts } from '@core/registry';
 import { ChatInput } from './ChatInput';
 import type { ChatInputHandle } from './ChatInput';
 import { useFileUpload } from './useFileUpload';
+import type { AttachedFile } from './useFileUpload';
+import { ConversationInfoModal } from './ConversationInfoModal';
 import { trackChatMessage } from '../lib/analytics';
 import { MermaidDiagram } from './MermaidDiagram';
+import { usePathname } from 'next/navigation';
+import { trpc } from '@/lib/trpc-client';
 
 const STARTERS_COMPACT = [
-  'Show my quarterly revenue as a bar chart',
-  'Visualize market share: Chrome 65%, Firefox 20%, Safari 10%, Edge 5%',
-  'Compare costs vs revenue over 6 months',
-  'What chart should I use for showing a workflow?',
+  'Build a USALI hotel model for a 150-room property, 2024-2028',
+  'Build a SaaS revenue model with MRR, churn, and expansion',
+  'Analyze my model — what nodes need better assumptions?',
+  'Run a Monte Carlo simulation on the base case',
 ];
 
 const STARTERS_FULL = [
-  'Show quarterly revenue as a bar chart: Q1 120k, Q2 180k, Q3 150k, Q4 210k',
-  'Build a SWOT analysis for a family real estate business',
-  'Compare market share: Chrome 65%, Firefox 20%, Safari 10%, Edge 5%',
-  'Create a funnel chart for our sales pipeline',
-  'Show a Gantt chart for a product launch timeline',
-  'Visualize department spending with a treemap',
+  'Build a USALI hotel model for a 150-room independent hotel, 2024-2028',
+  'Build a SaaS revenue model: MRR, churn rate, expansion, CAC, LTV',
+  'Build a real estate development pro forma with construction costs and exit cap rate',
+  'Analyze my current model and suggest improvements to the assumptions',
+  'Run a Monte Carlo simulation and explain the risk profile',
+  'Add optimistic and pessimistic scenarios to my model',
 ];
 
 /** Centering wrapper — defined at module scope so React sees a stable component type */
@@ -48,14 +52,23 @@ function ThreadBar({
   onNewChat,
   onSwitchThread,
   tokens,
+  messages,
+  getContext,
+  files,
+  status,
 }: {
-  threads: Array<{ id: string; title: string; updatedAt: number }>;
+  threads: Array<{ id: string; title: string; createdAt: number; updatedAt: number }>;
   activeThreadId: string | null;
   onNewChat: () => void;
   onSwitchThread: (id: string) => void;
   tokens: any;
+  messages: Array<{ id: string; role: string; parts: any[] }>;
+  getContext: () => Record<string, unknown>;
+  files: AttachedFile[];
+  status: string;
 }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
@@ -70,17 +83,17 @@ function ThreadBar({
     return () => document.removeEventListener('mousedown', handler);
   }, [dropdownOpen]);
 
-  const activeThread = threads.find(t => t.id === activeThreadId);
+  const activeThread = threads?.find(t => t.id === activeThreadId);
   const activeTitle = activeThread?.title || 'New conversation';
   const displayTitle = activeTitle.length > 35 ? activeTitle.slice(0, 32) + '...' : activeTitle;
-  const recentThreads = threads.slice(0, 8);
+  const recentThreads = (threads ?? []).slice(0, 8);
 
   return (
     <div ref={dropdownRef} style={{
-      display: 'flex', alignItems: 'center', gap: 4,
-      padding: '5px 12px',
-      borderBottom: `1px solid ${tokens.colors.borderLight}`,
-      background: tokens.colors.surfaceAlt,
+      display: 'flex', alignItems: 'center', gap: 5,
+      padding: '6px 14px',
+      borderBottom: '1px solid rgba(229,229,229,0.4)',
+      background: '#fafafa',
       position: 'relative',
       fontFamily: tokens.fonts.ui,
     }}>
@@ -116,18 +129,21 @@ function ThreadBar({
         title="New chat"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 22, height: 22, padding: 0,
-          background: 'none', border: `1px solid ${tokens.colors.border}`,
-          cursor: 'pointer', color: tokens.colors.textMuted, fontSize: 14,
-          transition: 'color 0.15s, border-color 0.15s',
+          width: 24, height: 24, padding: 0,
+          background: 'none', border: '1px solid rgba(229,229,229,0.6)',
+          borderRadius: 7,
+          cursor: 'pointer', color: '#a3a3a3', fontSize: 14,
+          transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.color = tokens.colors.series.blue;
-          e.currentTarget.style.borderColor = tokens.colors.series.blue;
+          e.currentTarget.style.color = '#0d9488';
+          e.currentTarget.style.borderColor = '#99f6e4';
+          e.currentTarget.style.background = '#f0fdfa';
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.color = tokens.colors.textMuted;
-          e.currentTarget.style.borderColor = tokens.colors.border;
+          e.currentTarget.style.color = '#a3a3a3';
+          e.currentTarget.style.borderColor = 'rgba(229,229,229,0.6)';
+          e.currentTarget.style.background = 'none';
         }}
       >
         +
@@ -139,18 +155,21 @@ function ThreadBar({
         title="Open full chat page"
         style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          width: 22, height: 22, padding: 0,
-          border: `1px solid ${tokens.colors.border}`,
-          color: tokens.colors.textMuted, textDecoration: 'none',
-          transition: 'color 0.15s, border-color 0.15s',
+          width: 24, height: 24, padding: 0,
+          border: '1px solid rgba(229,229,229,0.6)',
+          borderRadius: 7,
+          color: '#a3a3a3', textDecoration: 'none',
+          transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
         }}
         onMouseEnter={e => {
-          e.currentTarget.style.color = tokens.colors.series.blue;
-          e.currentTarget.style.borderColor = tokens.colors.series.blue;
+          e.currentTarget.style.color = '#0d9488';
+          e.currentTarget.style.borderColor = '#99f6e4';
+          e.currentTarget.style.background = '#f0fdfa';
         }}
         onMouseLeave={e => {
-          e.currentTarget.style.color = tokens.colors.textMuted;
-          e.currentTarget.style.borderColor = tokens.colors.border;
+          e.currentTarget.style.color = '#a3a3a3';
+          e.currentTarget.style.borderColor = 'rgba(229,229,229,0.6)';
+          e.currentTarget.style.background = 'transparent';
         }}
       >
         <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -159,17 +178,62 @@ function ThreadBar({
         </svg>
       </a>
 
+      {/* Computer view button */}
+      <button
+        onClick={() => setInfoOpen(true)}
+        title="Computer view"
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          width: 24, height: 24, padding: 0,
+          background: 'none', border: '1px solid rgba(229,229,229,0.6)',
+          borderRadius: 7,
+          cursor: 'pointer', color: '#a3a3a3',
+          transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
+        }}
+        onMouseEnter={e => {
+          e.currentTarget.style.color = '#0d9488';
+          e.currentTarget.style.borderColor = '#99f6e4';
+          e.currentTarget.style.background = '#f0fdfa';
+        }}
+        onMouseLeave={e => {
+          e.currentTarget.style.color = '#a3a3a3';
+          e.currentTarget.style.borderColor = 'rgba(229,229,229,0.6)';
+          e.currentTarget.style.background = 'none';
+        }}
+      >
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+      </button>
+
+      <ConversationInfoModal
+        open={infoOpen}
+        onOpenChange={setInfoOpen}
+        threads={threads}
+        activeThreadId={activeThreadId}
+        messages={messages}
+        getContext={getContext}
+        files={files}
+        status={status}
+        tokens={tokens}
+      />
+
       {/* Dropdown menu */}
       {dropdownOpen && recentThreads.length > 0 && (
         <div style={{
-          position: 'absolute', top: '100%', left: 8, right: 8,
-          background: tokens.colors.surface,
-          border: `1px solid ${tokens.colors.border}`,
-          boxShadow: tokens.shadows.card,
+          position: 'absolute', top: 'calc(100% + 4px)', left: 8, right: 8,
+          background: 'rgba(255,255,255,0.95)',
+          backdropFilter: 'blur(20px)',
+          border: '1px solid rgba(229,229,229,0.6)',
+          boxShadow: '0 12px 32px -4px rgba(0,0,0,0.1), 0 4px 8px -2px rgba(0,0,0,0.05)',
+          borderRadius: 12,
           zIndex: 10,
-          maxHeight: 260, overflowY: 'auto',
+          maxHeight: 280, overflowY: 'auto',
+          overflow: 'hidden',
         }}>
-          {recentThreads.map(thread => {
+          {recentThreads.map((thread, i) => {
             const isActive = thread.id === activeThreadId;
             const threadTitle = thread.title.length > 45 ? thread.title.slice(0, 42) + '...' : thread.title;
             return (
@@ -178,16 +242,16 @@ function ThreadBar({
                 onClick={() => { onSwitchThread(thread.id); setDropdownOpen(false); }}
                 style={{
                   display: 'block', width: '100%', textAlign: 'left',
-                  padding: '7px 10px', border: 'none', cursor: 'pointer',
+                  padding: '9px 14px', border: 'none', cursor: 'pointer',
                   fontFamily: 'inherit', fontSize: 11,
-                  color: isActive ? tokens.colors.series.blue : tokens.colors.textPrimary,
+                  color: isActive ? '#0d9488' : '#171717',
                   fontWeight: isActive ? 600 : 400,
-                  background: isActive ? `${tokens.colors.series.blue}08` : 'transparent',
-                  borderBottom: `1px solid ${tokens.colors.borderLight}`,
-                  transition: 'background 0.1s',
+                  background: isActive ? '#f0fdfa' : 'transparent',
+                  borderBottom: i < recentThreads.length - 1 ? '1px solid rgba(229,229,229,0.3)' : 'none',
+                  transition: 'all 0.15s',
                 }}
                 onMouseEnter={e => {
-                  if (!isActive) e.currentTarget.style.background = tokens.colors.surfaceAlt;
+                  if (!isActive) e.currentTarget.style.background = '#fafafa';
                 }}
                 onMouseLeave={e => {
                   if (!isActive) e.currentTarget.style.background = 'transparent';
@@ -199,7 +263,7 @@ function ThreadBar({
                 }}>
                   {threadTitle}
                 </div>
-                <div style={{ fontSize: 9, color: tokens.colors.textMuted, marginTop: 1 }}>
+                <div style={{ fontSize: 9, color: '#a3a3a3', marginTop: 2 }}>
                   {new Date(thread.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </div>
               </button>
@@ -226,23 +290,46 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
   const fileUpload = useFileUpload();
   const chartCount = React.useMemo(() => getRecommendableCharts().length, []);
 
-  // Thread management
-  const handleNewChat = React.useCallback(async () => {
-    await createThread('New conversation');
-  }, [createThread]);
+  // Detect project slug from URL (e.g., /project/my-hotel-abc123/build)
+  const pathname = usePathname();
+  const projectSlug = useMemo(() => {
+    const match = pathname?.match(/\/project\/([^/]+)/);
+    return match?.[1] ?? null;
+  }, [pathname]);
+
+  // Fetch project by slug to get the real projectId for the AI context
+  const { data: currentProject } = trpc.project.getBySlug.useQuery(
+    { slug: projectSlug! },
+    { enabled: !!projectSlug },
+  );
+
+  // Keep refs for transport body — stable transport avoids useChat re-initialization
+  const projectIdRef = useRef<string | null>(null);
+  projectIdRef.current = currentProject?.id ?? null;
+  const threadIdForApiRef = useRef(activeThreadId);
+  threadIdForApiRef.current = activeThreadId;
+  const getContextRef = useRef(getContext);
+  getContextRef.current = getContext;
 
   const full = variant === 'full';
   const chartWidth = full ? 680 : 580;
   const starters = full ? STARTERS_FULL : STARTERS_COMPACT;
 
-  const threadId = activeThreadId || 'default';
-
+  // Stable transport — reads latest values from refs, never recreated.
+  // This prevents useChat from re-initializing (and clearing its message cache)
+  // when activeThreadId changes.
   const transport = React.useMemo(
     () => new DefaultChatTransport({
       api: '/api/chat',
-      body: { threadId, context: getContext() },
+      body: () => {
+        const ctx = getContextRef.current();
+        const pid = projectIdRef.current;
+        const tid = threadIdForApiRef.current;
+        return { threadId: tid ?? undefined, context: { ...ctx, ...(pid ? { projectId: pid } : {}) } };
+      },
     }),
-    [threadId],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [], // stable — reads from refs
   );
 
   const {
@@ -255,23 +342,151 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
     regenerate,
   } = useChat({
     transport,
-    id: threadId,
+    id: 'ztris-chat', // stable id — messages persist across thread switches
   });
 
-  // Restore messages from DB on thread switch
+  // Thread management (defined after useChat so it can access stop())
+  const handleNewChat = React.useCallback(async () => {
+    stop();
+    await createThread('New conversation');
+  }, [createThread, stop]);
+
+  const handleSwitchThread = React.useCallback((id: string) => {
+    stop();
+    switchThread(id);
+  }, [switchThread, stop]);
+
+  // Load messages when active thread changes
   useEffect(() => {
-    if (!threadId || threadId === 'default') return;
+    if (!activeThreadId) {
+      setMessages([]);
+      return;
+    }
     let cancelled = false;
-    fetch(`/api/threads/${threadId}/messages`)
+    fetch(`/api/threads/${activeThreadId}/messages`)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (!cancelled && data?.messages?.length > 0) {
+        if (cancelled) return;
+        if (data?.messages?.length > 0) {
           setMessages(data.messages);
+        } else {
+          setMessages([]);
         }
       })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [threadId, setMessages]);
+  }, [activeThreadId, setMessages]);
+
+  // Auto-save messages to DB after AI finishes responding.
+  // If no thread exists yet, create one silently (direct fetch, no state change),
+  // save messages, THEN update activeThreadId. This avoids the race condition
+  // where useChat's cache would be cleared before messages are persisted.
+  const prevStatusRef = useRef(status);
+  // Track latest values in refs for the unmount save safety net
+  const messagesRef = useRef(messages);
+  const activeThreadIdRef = useRef(activeThreadId);
+  const savedCountRef = useRef(0);
+  messagesRef.current = messages;
+  activeThreadIdRef.current = activeThreadId;
+
+  useEffect(() => {
+    const wasActive = prevStatusRef.current !== 'ready' && prevStatusRef.current !== 'error';
+    prevStatusRef.current = status;
+    if (!wasActive || status !== 'ready' || messages.length === 0) return;
+
+    const saveMessages = async () => {
+      let tid = activeThreadId;
+
+      // Auto-create thread on first completed exchange — direct fetch, no state change yet
+      if (!tid) {
+        const firstUserMsg = messages.find(m => m.role === 'user');
+        const firstText = firstUserMsg?.parts
+          ?.filter((p): p is { type: 'text'; text: string } => p.type === 'text' && 'text' in p)
+          .map(p => p.text)
+          .join(' ') || 'New conversation';
+        const title = firstText.length > 60 ? firstText.slice(0, 57) + '...' : firstText;
+        try {
+          const createRes = await fetch('/api/threads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title }),
+          });
+          if (createRes.ok) {
+            const data = await createRes.json();
+            tid = data.id;
+          }
+        } catch {
+          return; // Can't save without a thread
+        }
+      }
+      if (!tid) return;
+
+      const serialized = messages.map(m => ({ role: m.role, parts: m.parts }));
+      const res = await fetch(`/api/threads/${tid}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: serialized }),
+      }).catch(() => null);
+
+      if (res?.ok) {
+        savedCountRef.current = messages.length;
+        // If we created a new thread, NOW update state (messages are already in DB,
+        // so the restore effect will find them when it fires)
+        if (tid !== activeThreadId) {
+          switchThread(tid);
+          refreshThreads();
+        }
+      } else if (res?.status === 404) {
+        // Thread was deleted — create new one and retry
+        const firstUserMsg = messages.find(m => m.role === 'user');
+        const firstText = firstUserMsg?.parts
+          ?.filter((p): p is { type: 'text'; text: string } => p.type === 'text' && 'text' in p)
+          .map(p => p.text)
+          .join(' ') || 'New conversation';
+        const title = firstText.length > 60 ? firstText.slice(0, 57) + '...' : firstText;
+        try {
+          const createRes = await fetch('/api/threads', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title }),
+          });
+          if (createRes.ok) {
+            const data = await createRes.json();
+            await fetch(`/api/threads/${data.id}/messages`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ messages: serialized }),
+            }).catch(() => null);
+            savedCountRef.current = messages.length;
+            switchThread(data.id);
+            refreshThreads();
+          }
+        } catch {
+          // Give up
+        }
+      }
+    };
+
+    saveMessages();
+  }, [status, messages, activeThreadId, switchThread, refreshThreads]);
+
+  // Safety net: save unsaved messages on unmount (e.g. page navigation)
+  useEffect(() => {
+    return () => {
+      const msgs = messagesRef.current;
+      const tid = activeThreadIdRef.current;
+      if (!tid || msgs.length === 0) return;
+      if (msgs.length <= savedCountRef.current) return;
+      const serialized = msgs.map(m => ({ role: m.role, parts: m.parts }));
+      const payload = JSON.stringify({ messages: serialized });
+      const url = `/api/threads/${tid}/messages`;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+      }
+    };
+  }, []);
 
   const { suggestions } = useSuggestions(messages);
   const isLoading = status !== 'ready' && status !== 'error';
@@ -313,9 +528,9 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
     }
 
     // Auto-title thread from first message
-    if (messages.length === 0 && threadId) {
+    if (messages.length === 0 && activeThreadId) {
       const title = msgText.length > 60 ? msgText.slice(0, 57) + '...' : msgText;
-      renameThread(threadId, title);
+      renameThread(activeThreadId, title);
     }
 
     trackChatMessage(msgText, 'ai');
@@ -325,14 +540,16 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
   }
 
   // --- Variant-aware sizes ---
-  const msgPad = full ? '24px' : '12px 14px';
-  const inputPad = full ? '12px 24px' : '10px 14px';
+  const msgPad = full ? '24px' : '14px 16px';
+  const inputPad = full ? '12px 24px' : '12px 16px';
   const fontSize = full ? 14 : 13;
-  const bubbleRadius = full ? '4px 14px 14px 14px' : '2px 10px 10px 10px';
-  const userRadius = full ? '14px 14px 4px 14px' : '10px 10px 2px 10px';
+  const bubbleRadius = full ? '6px 18px 18px 18px' : '4px 16px 16px 16px';
+  const userRadius = full ? '18px 18px 6px 18px' : '16px 16px 4px 16px';
   const maxBubble = full ? '90%' : '95%';
   const maxUser = full ? '75%' : '80%';
   const contentMaxWidth = full ? 780 : undefined;
+  const teal500 = '#14b8a6';
+  const teal600 = '#0d9488';
 
   const styles: Record<string, React.CSSProperties> = {
     container: {
@@ -345,9 +562,9 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
     header: {
       display: 'flex',
       alignItems: 'center',
-      gap: 8,
-      padding: '14px 16px',
-      borderBottom: `1px solid ${tokens.colors.border}`,
+      gap: 10,
+      padding: '14px 18px',
+      borderBottom: `1px solid rgba(229,229,229,0.5)`,
       background: tokens.colors.surface,
     },
     messages: {
@@ -356,75 +573,79 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
       padding: msgPad,
       display: 'flex',
       flexDirection: 'column',
-      gap: full ? 16 : 10,
+      gap: full ? 16 : 12,
     },
     botBubble: {
-      background: full ? 'transparent' : tokens.colors.surface,
+      background: full ? 'transparent' : 'rgba(255,255,255,0.7)',
+      backdropFilter: full ? 'none' : 'blur(8px)',
       borderRadius: full ? 0 : bubbleRadius,
-      padding: full ? '0' : '10px 12px',
+      padding: full ? '0' : '12px 14px',
       maxWidth: maxBubble,
-      boxShadow: full ? 'none' : tokens.shadows.card,
+      boxShadow: full ? 'none' : '0 1px 3px rgba(0,0,0,0.04)',
+      border: full ? 'none' : '1px solid rgba(229,229,229,0.3)',
     },
     userBubble: {
-      background: tokens.colors.series.blue,
+      background: `linear-gradient(135deg, ${teal500}, ${teal600})`,
       color: '#fff',
       borderRadius: userRadius,
-      padding: full ? '10px 16px' : '8px 12px',
+      padding: full ? '10px 16px' : '10px 14px',
       maxWidth: maxUser,
       alignSelf: 'flex-end',
+      boxShadow: `0 2px 8px rgba(20, 184, 166, 0.2)`,
     },
     msgText: {
       margin: 0,
       fontSize,
-      lineHeight: full ? '1.6' : '1.45',
+      lineHeight: full ? '1.6' : '1.5',
     },
     suggestions: {
       display: 'flex',
       flexWrap: 'wrap',
-      gap: 6,
+      gap: 8,
       padding: '4px 0',
     },
     chip: {
       display: 'inline-block',
-      background: tokens.colors.surface,
-      border: `1px solid ${tokens.colors.border}`,
-      borderRadius: full ? 8 : 6,
-      padding: full ? '10px 14px' : '6px 10px',
+      background: 'rgba(255,255,255,0.7)',
+      border: `1px solid rgba(229,229,229,0.6)`,
+      borderRadius: 12,
+      padding: full ? '10px 14px' : '8px 12px',
       fontSize: full ? 13 : 12,
-      lineHeight: full ? '1.4' : '1.3',
+      lineHeight: full ? '1.4' : '1.35',
       color: tokens.colors.textSecondary,
       cursor: 'pointer',
       textAlign: 'left' as const,
       fontFamily: tokens.fonts.ui,
-      transition: 'border-color 0.15s, box-shadow 0.15s, transform 0.15s, color 0.15s',
+      transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
     },
     inputRow: {
       display: 'flex',
       gap: full ? 10 : 8,
       padding: inputPad,
-      borderTop: `1px solid ${tokens.colors.border}`,
+      borderTop: `1px solid rgba(229,229,229,0.5)`,
       background: tokens.colors.surface,
     },
     error: {
-      background: `${tokens.colors.negative}15`,
-      border: `1px solid ${tokens.colors.negative}40`,
-      borderRadius: 6,
-      padding: '8px 12px',
+      background: 'rgba(224, 112, 112, 0.08)',
+      border: '1px solid rgba(224, 112, 112, 0.25)',
+      borderRadius: 12,
+      padding: '10px 14px',
       fontSize: 12,
-      color: tokens.colors.negative,
+      color: '#E07070',
       display: 'flex',
       alignItems: 'center',
       gap: 8,
     },
     retryBtn: {
       background: 'none',
-      border: `1px solid ${tokens.colors.negative}60`,
-      borderRadius: 4,
-      padding: '3px 8px',
+      border: '1px solid rgba(224, 112, 112, 0.4)',
+      borderRadius: 8,
+      padding: '4px 10px',
       fontSize: 11,
-      color: tokens.colors.negative,
+      color: '#E07070',
       cursor: 'pointer',
       flexShrink: 0,
+      transition: 'all 0.15s',
     },
   };
 
@@ -432,13 +653,13 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
 
   const chipHoverHandlers = {
     onMouseEnter: (e: React.MouseEvent<HTMLButtonElement>) => {
-      e.currentTarget.style.borderColor = blue;
+      e.currentTarget.style.borderColor = teal500;
       e.currentTarget.style.color = tokens.colors.textPrimary;
       e.currentTarget.style.transform = 'translateY(-1px)';
-      e.currentTarget.style.boxShadow = `0 2px 6px ${withAlpha(blue, 0.1)}`;
+      e.currentTarget.style.boxShadow = `0 3px 10px rgba(20, 184, 166, 0.12)`;
     },
     onMouseLeave: (e: React.MouseEvent<HTMLButtonElement>) => {
-      e.currentTarget.style.borderColor = tokens.colors.border;
+      e.currentTarget.style.borderColor = 'rgba(229,229,229,0.6)';
       e.currentTarget.style.color = tokens.colors.textSecondary;
       e.currentTarget.style.transform = 'translateY(0)';
       e.currentTarget.style.boxShadow = 'none';
@@ -476,16 +697,19 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
 .chat-markdown strong { font-weight: 700; color: ${tokens.colors.textPrimary}; }
 .chat-markdown em { font-style: italic; }
 .chat-markdown code {
-  background: ${tokens.colors.surfaceAlt};
-  padding: 1px 4px;
-  border-radius: 3px;
-  font-size: 0.9em;
+  background: #f5f5f5;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.88em;
+  border: 1px solid rgba(229,229,229,0.4);
 }
 .chat-markdown blockquote {
-  border-left: 3px solid ${tokens.colors.borderLight};
+  border-left: 3px solid #99f6e4;
   margin: 0.4em 0;
   padding: 0.2em 0 0.2em 0.8em;
   color: ${tokens.colors.textSecondary};
+  background: #f0fdfa;
+  border-radius: 0 8px 8px 0;
 }
 `;
 
@@ -496,25 +720,29 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
       {!full && (
         <>
           <div style={styles.header}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: tokens.colors.positive }} />
-            <span style={{ fontSize: 13, fontWeight: 600, color: tokens.colors.textPrimary, letterSpacing: '-0.01em', flex: 1 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: teal500, boxShadow: '0 0 8px rgba(20, 184, 166, 0.4)' }} />
+            <span style={{ fontSize: 13, fontWeight: 700, color: '#171717', letterSpacing: '-0.02em', flex: 1 }}>
               Chart Assistant
             </span>
             <span style={{
-              fontSize: 9, fontWeight: 600, color: tokens.colors.series.blue,
-              background: `${tokens.colors.series.blue}15`, padding: '2px 6px', borderRadius: 4, letterSpacing: '0.05em',
+              fontSize: 9, fontWeight: 700, color: teal600,
+              background: '#f0fdfa', padding: '3px 8px', borderRadius: 8, letterSpacing: '0.04em',
             }}>AI</span>
             <span style={{
-              fontSize: 10, fontWeight: 500, color: tokens.colors.textMuted,
-              background: tokens.colors.surfaceAlt, padding: '2px 6px', borderRadius: 4,
+              fontSize: 10, fontWeight: 500, color: '#a3a3a3',
+              background: '#f5f5f5', padding: '3px 8px', borderRadius: 8,
             }}>{chartCount} charts</span>
           </div>
           <ThreadBar
             threads={threads}
             activeThreadId={activeThreadId}
             onNewChat={handleNewChat}
-            onSwitchThread={switchThread}
+            onSwitchThread={handleSwitchThread}
             tokens={tokens}
+            messages={messages}
+            getContext={getContextRef.current}
+            files={fileUpload.files}
+            status={status}
           />
         </>
       )}
@@ -606,7 +834,7 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
                     }
                     return null;
                   })}
-                  <FeedbackButtons messageId={msg.id} threadId={threadId} />
+                  <FeedbackButtons messageId={msg.id} threadId={activeThreadId ?? ''} />
                 </div>
               )}
             </div>
@@ -634,8 +862,8 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
             : 'Processing'
             : 'Thinking';
 
-          // Two-tone only: muted for thinking, primary blue for all artifact work
-          const phaseColor = isRendering ? tokens.colors.series.blue : tokens.colors.textMuted;
+          // Two-tone: muted for thinking, teal for all artifact work
+          const phaseColor = isRendering ? '#14b8a6' : tokens.colors.textMuted;
 
           return (
             <ContentWrap maxWidth={contentMaxWidth}>
@@ -687,17 +915,20 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
                   onClick={stop}
                   style={{
                     marginLeft: 'auto', background: 'none',
-                    border: `1px solid ${tokens.colors.border}`,
-                    padding: '2px 8px', fontSize: 10, color: tokens.colors.textMuted, cursor: 'pointer',
-                    transition: 'color 0.15s, border-color 0.15s',
+                    border: '1px solid rgba(229,229,229,0.6)',
+                    borderRadius: 8,
+                    padding: '3px 10px', fontSize: 10, color: '#a3a3a3', cursor: 'pointer',
+                    transition: 'all 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
                   onMouseEnter={e => {
-                    e.currentTarget.style.color = tokens.colors.negative;
-                    e.currentTarget.style.borderColor = tokens.colors.negative;
+                    e.currentTarget.style.color = '#E07070';
+                    e.currentTarget.style.borderColor = 'rgba(224, 112, 112, 0.4)';
+                    e.currentTarget.style.background = 'rgba(224, 112, 112, 0.06)';
                   }}
                   onMouseLeave={e => {
-                    e.currentTarget.style.color = tokens.colors.textMuted;
-                    e.currentTarget.style.borderColor = tokens.colors.border;
+                    e.currentTarget.style.color = '#a3a3a3';
+                    e.currentTarget.style.borderColor = 'rgba(229,229,229,0.6)';
+                    e.currentTarget.style.background = 'none';
                   }}
                 >
                   Stop
@@ -752,7 +983,7 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
               left: 0,
               right: 0,
               height: 2,
-              background: `linear-gradient(90deg, transparent, ${tokens.colors.series.teal}, transparent)`,
+              background: `linear-gradient(90deg, transparent, #14b8a6, transparent)`,
               backgroundSize: '200% 100%',
               animation: 'gradientSweep 2s linear infinite',
             }} />
@@ -783,10 +1014,10 @@ export function ChatPanelAI({ variant = 'compact' }: ChatPanelAIProps) {
       </div>
       {full && (
         <div style={{
-          padding: '4px 0 8px', textAlign: 'center',
-          fontSize: 11, color: tokens.colors.textMuted, background: tokens.colors.surface,
+          padding: '6px 0 10px', textAlign: 'center',
+          fontSize: 11, color: '#a3a3a3', background: tokens.colors.surface,
         }}>
-          AI-powered by OpenRouter &middot; {chartCount} chart types available
+          AI-powered by OpenRouter · {chartCount} chart types available
         </div>
       )}
     </div>

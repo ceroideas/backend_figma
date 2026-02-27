@@ -30,7 +30,13 @@ export const sceneryRouter = router({
   /**
    * 1. Find node and its project
    * 2. Check if scenery name already in project.sceneries, add if not
-   * 3. For ALL nodes in project: create scenery if doesn't exist
+   * 3. For ALL nodes in project (not filtered by type):
+   *    a. Check if node already has scenery with this name
+   *    b. If count == 0, create scenery:
+   *       - For the originating node: use provided years
+   *       - For other nodes: use unit value as default for all years
+   *    c. Build dynamic_years template (years after default_year, skip default_year)
+   *    d. Try to find existing scenery first (upsert behavior)
    */
   create: protectedProcedure
     .input(createScenerySchema)
@@ -74,6 +80,7 @@ export const sceneryRouter = router({
           });
 
           if (existingCount === 0) {
+            // Build default years
             const years: Record<string, number> = {};
             const defaultValue = n.unit ? parseFloat(n.unit) || 0 : 0;
 
@@ -81,6 +88,7 @@ export const sceneryRouter = router({
               years[String(y)] = defaultValue;
             }
 
+            // Build dynamic_years (years after default_year, skip default_year itself)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const dynamicYears: Array<{ year: number; formula: any[] }> = [];
             const defaultYear = project.defaultYear ?? project.yearFrom;
@@ -131,7 +139,11 @@ export const sceneryRouter = router({
     }),
 
   /**
-   * createNoPropagation — creates sceneries without propagating to all nodes
+   * 1. Takes data[0] (first item) as the reference
+   * 2. Find node and project
+   * 3. Add scenery name to project.sceneries if not present
+   * 4. For VARIABLE (type=2) nodes: create scenery with default (unit) values if doesn't exist
+   * 5. For CONSTANT nodes in request.data: create scenery with provided years if doesn't exist
    */
   createNoPropagation: protectedProcedure
     .input(saveSceneryNoPropagationSchema)
@@ -219,7 +231,9 @@ export const sceneryRouter = router({
     }),
 
   /**
-   * Update scenery years, dynamicYears, status
+   * $s->years = $r->years;
+   * $s->dynamic_years = isset($r->dynamic_years) ? $r->dynamic_years : $s->dynamic_years;
+   * $s->status = isset($r->status) ? $r->status : $s->status;
    */
   update: protectedProcedure
     .input(updateScenerySchema)

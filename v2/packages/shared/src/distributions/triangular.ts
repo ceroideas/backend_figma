@@ -2,8 +2,8 @@
  * Triangular distribution sampling.
  * Inverse CDF method with mode branching.
  */
-export function triangularSample(min: number, mode: number, max: number): number {
-  const u = Math.random();
+export function triangularSample(min: number, mode: number, max: number, rng: () => number = Math.random): number {
+  const u = rng();
   const f = (mode - min) / (max - min);
 
   if (u <= f) {

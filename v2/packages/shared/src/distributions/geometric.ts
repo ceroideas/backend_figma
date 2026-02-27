@@ -2,9 +2,9 @@
  * Geometric distribution sampling.
  * Count trials until first success.
  */
-export function geometricSample(probability: number): number {
+export function geometricSample(probability: number, rng: () => number = Math.random): number {
   let count = 0;
-  while (Math.random() >= probability) {
+  while (rng() >= probability) {
     count++;
   }
   return count + 1;

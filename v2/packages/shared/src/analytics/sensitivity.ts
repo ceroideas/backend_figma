@@ -283,8 +283,7 @@ export function computeSensitivity(
   }
 
   const n = csvData.length;
-  // Fix: engine writes _result, not result
-  const output = csvData.map((row) => row._result ?? row.result ?? 0);
+  const output = csvData.map((row) => row._result ?? 0);
 
   // Extract input columns
   const inputCols: number[][] = nodeNames.map((name) =>
@@ -354,7 +353,7 @@ export function computeTailSensitivity(
 
   // Filter csvData rows where _result falls in the worst tail
   const tailRows = csvData.filter((row) => {
-    const result = row._result ?? row.result ?? 0;
+    const result = row._result ?? 0;
     return result <= cutoff;
   });
 

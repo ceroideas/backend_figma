@@ -65,56 +65,56 @@ export function ChatDrawer() {
         )}
       </button>
 
-      {/* Drawer */}
+      {/* Backdrop — conditional so it unmounts when closed */}
       <AnimatePresence>
         {open && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setOpen(false)}
-              style={{
-                position: 'fixed',
-                inset: 0,
-                background: 'rgba(0,0,0,0.15)',
-                zIndex: tokens.zIndex.tooltip,
-              }}
-            />
-            {/* Panel */}
-            <motion.div
-              ref={panelRef}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              // Trap keyboard events inside the drawer
-              onKeyDown={e => e.stopPropagation()}
-              onKeyUp={e => e.stopPropagation()}
-              style={{
-                position: 'fixed',
-                top: 0,
-                right: 0,
-                bottom: 0,
-                width: 660,
-                maxWidth: '100vw',
-                zIndex: tokens.zIndex.modal,
-                boxShadow: tokens.shadows.modal,
-                borderLeft: `1px solid ${tokens.colors.border}`,
-                background: tokens.colors.surface,
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              <div style={{ flex: 1, overflow: 'hidden' }}>
-                <ChatPanel />
-              </div>
-            </motion.div>
-          </>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0,0,0,0.15)',
+              zIndex: tokens.zIndex.tooltip,
+            }}
+          />
         )}
       </AnimatePresence>
+
+      {/* Panel — always rendered to preserve chat state across open/close.
+          Slides off-screen when closed instead of unmounting. */}
+      <motion.div
+        ref={panelRef}
+        initial={false}
+        animate={{ x: open ? 0 : '100%' }}
+        transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+        // Trap keyboard events inside the drawer only when open
+        onKeyDown={open ? e => e.stopPropagation() : undefined}
+        onKeyUp={open ? e => e.stopPropagation() : undefined}
+        style={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          width: 660,
+          maxWidth: '100vw',
+          zIndex: tokens.zIndex.modal,
+          boxShadow: tokens.shadows.modal,
+          borderLeft: `1px solid ${tokens.colors.border}`,
+          background: tokens.colors.surface,
+          display: 'flex',
+          flexDirection: 'column',
+          pointerEvents: open ? 'auto' : 'none',
+        }}
+        aria-hidden={!open}
+      >
+        <div style={{ flex: 1, overflow: 'hidden' }}>
+          <ChatPanel />
+        </div>
+      </motion.div>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { randomUUID } from "crypto";
 import { router, protectedProcedure } from "../trpc";
 import {
   createProjectSchema,
@@ -7,6 +8,8 @@ import {
   updateAllProjectSchema,
   savePositionSchema,
   saveZoomSchema,
+  generateSlug,
+  typedProject,
 } from "@ztris/shared";
 
 export const projectRouter = router({
@@ -22,7 +25,7 @@ export const projectRouter = router({
   /**
    */
   getById: protectedProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
       const project = await ctx.prisma.project.findFirst({
         where: { id: input.id, userId: ctx.user.id },
@@ -31,8 +34,13 @@ export const projectRouter = router({
             where: { status: 1 },
             include: {
               sceneries: { where: { status: 1 } },
+              subsystem: { select: { id: true, name: true, color: true } },
             },
             orderBy: { id: "asc" },
+          },
+          subsystems: {
+            include: { _count: { select: { nodes: true } } },
+            orderBy: { sortOrder: "asc" },
           },
         },
       });
@@ -50,13 +58,47 @@ export const projectRouter = router({
     }),
 
   /**
+   */
+  getBySlug: protectedProcedure
+    .input(z.object({ slug: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const project = await ctx.prisma.project.findFirst({
+        where: { slug: input.slug, userId: ctx.user.id },
+        include: {
+          nodes: {
+            where: { status: 1 },
+            include: {
+              sceneries: { where: { status: 1 } },
+              subsystem: { select: { id: true, name: true, color: true } },
+            },
+            orderBy: { tier: "asc" },
+          },
+          subsystems: {
+            include: {
+              _count: { select: { nodes: true } },
+              coreNode: { select: { id: true, name: true } },
+            },
+            orderBy: { sortOrder: "asc" },
+          },
+        },
+      });
+      if (!project) throw new TRPCError({ code: "NOT_FOUND" });
+      return typedProject(project);
+    }),
+
+  /**
    *   default_growth, default_growth_percentage, status=1
    */
   create: protectedProcedure
     .input(createProjectSchema)
     .mutation(async ({ ctx, input }) => {
+      const id = randomUUID();
+      const slug = generateSlug(input.name, id);
+
       const project = await ctx.prisma.project.create({
         data: {
+          id,
+          slug,
           userId: ctx.user.id,
           name: input.name,
           yearFrom: input.yearFrom,
@@ -66,6 +108,12 @@ export const projectRouter = router({
           lineColor: input.lineColor ?? null,
           defaultGrowth: input.defaultGrowth ?? null,
           defaultGrowthPercentage: input.defaultGrowthPercentage ?? null,
+          description: input.description ?? null,
+          coverPrompt: input.coverPrompt ?? null,
+          coverStyle: input.coverStyle ?? null,
+          nodeColorVariable: input.nodeColorVariable ?? null,
+          nodeColorMain: input.nodeColorMain ?? null,
+          nodeColorConstant: input.nodeColorConstant ?? null,
           status: 1,
         },
       });
@@ -166,8 +214,9 @@ export const projectRouter = router({
               const sceneryData = sceneriesData[key];
               const years: Record<string, number> = {};
 
-              if (nodeSceneries[sceneryData.id]) {
-                const existingScenery = nodeSceneries[sceneryData.id];
+              // Match by position — sceneries are ordered arrays
+              const existingScenery = nodeSceneries[key];
+              if (existingScenery) {
                 const existingYears = (existingScenery.years as Record<string, number>) ?? {};
 
                 for (let y = newYearFrom; y <= newYearTo; y++) {
@@ -182,12 +231,7 @@ export const projectRouter = router({
                   },
                 });
               } else {
-                if (nodeSceneries[key]) {
-                  await tx.scenery.delete({
-                    where: { id: nodeSceneries[key].id },
-                  });
-                }
-
+                // No existing scenery at this position — create new
                 const newYears: Record<string, number> = {};
                 for (let y = newYearFrom; y <= newYearTo; y++) {
                   newYears[String(y)] = defaultValue;
@@ -202,12 +246,24 @@ export const projectRouter = router({
                 });
               }
             }
+
+            // Delete extra sceneries that no longer have a matching position
+            for (let i = sceneriesData.length; i < nodeSceneries.length; i++) {
+              await tx.scenery.delete({
+                where: { id: nodeSceneries[i].id },
+              });
+            }
           }
         }
 
         // Update project fields
         const updateData: Record<string, unknown> = {};
-        if (updates.name !== undefined) updateData.name = updates.name;
+        if (updates.name !== undefined) {
+          updateData.name = updates.name;
+          if (updates.name) {
+            updateData.slug = generateSlug(updates.name, id);
+          }
+        }
         if (updates.yearFrom !== undefined) updateData.yearFrom = updates.yearFrom;
         if (updates.yearTo !== undefined) updateData.yearTo = updates.yearTo;
         if (sceneryNames !== undefined) updateData.sceneryNames = sceneryNames;
@@ -237,7 +293,7 @@ export const projectRouter = router({
    * v2: Prisma ON DELETE CASCADE handles this
    */
   delete: protectedProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       const project = await ctx.prisma.project.findFirst({
         where: { id: input.id, userId: ctx.user.id },
@@ -288,7 +344,7 @@ export const projectRouter = router({
    */
   updateThumb: protectedProcedure
     .input(z.object({
-      id: z.number().int(),
+      id: z.string().uuid(),
       thumb: z.string().max(2_800_000, "Thumbnail too large (max ~2MB)").refine(
         (s) => s.startsWith("data:image/"),
         "Thumbnail must be a data:image/ URI"
@@ -315,9 +371,9 @@ export const projectRouter = router({
   import: protectedProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: z.string().uuid(),
         data: z.object({
-          user_id: z.number().int().optional(),
+          user_id: z.string().uuid().optional(),
           thumb: z.string().nullable().optional(),
           name: z.string(),
           year_from: z.number().int(),
@@ -374,7 +430,7 @@ export const projectRouter = router({
                 name: v.name,
                 description: v.description,
                 type: v.type === 1 || v.type === "CONSTANT" ? "CONSTANT" : "VARIABLE",
-                distributionShape: v.distribution_shape ?? v.distributionShape,
+                distributionShape: v.distribution_shape ?? v.distributionShape ?? [{ name: "Normal", mean: "0", stDev: "1", min: "0", max: "0", mode: "0", rate: "0", lamda: "0", trials: "0", probability: "0", form: "0", scale: "0", alpha: "0", beta: "0", success: "0", population: "0", type: "" }],
                 unit: v.unite ?? v.unit,
                 formula: v.formula,
                 newFormula: v.new_formula ?? v.newFormula,
@@ -399,7 +455,7 @@ export const projectRouter = router({
    * Export project data as JSON.
    */
   export: protectedProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
       const project = await ctx.prisma.project.findFirst({
         where: { id: input.id, userId: ctx.user.id },

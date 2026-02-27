@@ -1,9 +1,23 @@
+import type { SamplingConfig, AutoStopConfig, ConvergenceState, SamplingMethod } from "../sampling/types";
+
+export interface StrategyOverrideEntry {
+  nodeId: string;
+  changeType: "absolute" | "percentage" | "override";
+  changeValue: number;
+  years?: Record<string, number> | null;
+}
+
 export interface SimulationConfig {
-  projectId: number;
+  projectId: string;
   steps: number;
-  activeNodeIds: number[];
+  activeNodeIds: string[];
   sceneryName: string;
   year: string;
+  sampling?: SamplingConfig;
+  autoStop?: AutoStopConfig;
+  strategyOverrides?: StrategyOverrideEntry[];
+  /** Optional seed for reproducible PRNG. Auto-generated if omitted. */
+  seed?: string;
 }
 
 export interface SimulationResult {
@@ -11,13 +25,14 @@ export interface SimulationResult {
   csvData: CsvDataRow[];
   percentiles: Record<string, number>;
   executionTime: number;
+  convergence?: ConvergenceState;
+  samplingMethod?: SamplingMethod;
+  /** Actual seed used (auto-generated or user-provided). */
+  seed?: string;
 }
 
-export interface CsvDataRow {
-  iteration: number;
-  values: Record<number, number>;
-  result: number;
-}
+/** Flat record: node names → sampled values, plus _iteration and _result keys */
+export type CsvDataRow = Record<string, number>;
 
 export interface SimulationProgress {
   progress: number;

@@ -12,11 +12,16 @@ export function MutationCard({ toolName, output }: MutationCardProps) {
   const error = output.error as string | undefined;
 
   const actionLabels: Record<string, string> = {
+    create_project: "Project Created",
+    define_ontologies: "Ontologies Defined",
     add_node: "Node Created",
+    build_tree: "Tree Built",
     update_node: "Node Updated",
     delete_node: "Node Deleted",
     update_scenery: "Scenery Updated",
     set_formula: "Formula Set",
+    refine_nodes: "Nodes Refined",
+    set_scenario_values: "Scenario Updated",
   };
 
   const label = actionLabels[toolName] || "Operation Complete";

@@ -2,17 +2,17 @@
  * Beta distribution sampling.
  * Simple approximation: U1^alpha * (1-U2)^beta
  */
-export function betaSample(alpha: number, beta: number): number {
+export function betaSample(alpha: number, beta: number, rng: () => number = Math.random): number {
   // Jöhnk's algorithm for better accuracy
-  const u1 = Math.random();
-  const u2 = Math.random();
+  const u1 = rng();
+  const u2 = rng();
   const x = Math.pow(u1, 1 / alpha);
   const y = Math.pow(u2, 1 / beta);
   if (x + y <= 1) {
     return x / (x + y);
   }
   // Fallback: retry
-  return betaSample(alpha, beta);
+  return betaSample(alpha, beta, rng);
 }
 
 export function betaHistogram(

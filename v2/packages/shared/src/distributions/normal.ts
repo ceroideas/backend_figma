@@ -2,9 +2,9 @@
  * Normal (Gaussian) distribution sampling.
  * Uses Box-Muller transform: μ + σ * sqrt(-2*ln(U1)) * cos(2π*U2)
  */
-export function normalSample(mean: number, stDev: number): number {
-  const u1 = Math.random();
-  const u2 = Math.random();
+export function normalSample(mean: number, stDev: number, rng: () => number = Math.random): number {
+  const u1 = rng();
+  const u2 = rng();
   const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
   return mean + stDev * z;
 }

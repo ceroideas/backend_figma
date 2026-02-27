@@ -59,17 +59,17 @@ export function FormulaBuilder({
   return (
     <>
       <div>
-        <Label className="text-sm">Add variable</Label>
+        <Label className="text-sm font-medium text-neutral-500">Add variable</Label>
         <div className="flex flex-wrap gap-1 mt-2">
           {availableVariables.map((v) => (
             <button
               key={v.id}
               type="button"
               onClick={() => onAddVariable(v)}
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs border transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm border transition-colors ${
                 isInFormula(v.id)
-                  ? "bg-purple-100 border-purple-300 text-purple-700"
-                  : "bg-gray-50 border-gray-200 hover:bg-gray-100"
+                  ? "bg-neutral-900 border-neutral-900 text-white"
+                  : "bg-neutral-50 border-neutral-200 text-neutral-600 hover:bg-neutral-100"
               }`}
             >
               <Database className="h-3 w-3" />
@@ -80,18 +80,18 @@ export function FormulaBuilder({
       </div>
 
       <div>
-        <Label className="text-sm">Add operators</Label>
+        <Label className="text-sm font-medium text-neutral-500">Add operators</Label>
         <div className="flex flex-wrap gap-1 mt-2">
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowCustomInput(!showCustomInput)}
-              className="px-2 py-1 rounded-lg text-xs bg-blue-100 text-blue-800 font-bold border border-blue-200"
+              className="px-3 py-1.5 rounded-lg text-sm font-bold border bg-neutral-100 border-neutral-200 text-neutral-700 hover:bg-neutral-200/70 transition-colors"
             >
               custom
             </button>
             {showCustomInput && (
-              <div className="absolute top-full mt-1 left-0 z-10 bg-white border rounded-lg shadow-lg p-2 flex gap-1">
+              <div className="absolute top-full mt-1 left-0 z-10 bg-white border border-neutral-200/60 rounded-xl shadow-xl p-2 flex gap-1">
                 <input
                   type="text"
                   value={customValue}
@@ -99,13 +99,13 @@ export function FormulaBuilder({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleAddCustom();
                   }}
-                  className="w-20 h-7 rounded border px-2 text-xs"
+                  className="w-20 h-7 rounded-lg border border-neutral-200 px-2 text-xs focus:outline-none focus:ring-2 focus:ring-neutral-300"
                   autoFocus
                 />
                 <button
                   type="button"
                   onClick={handleAddCustom}
-                  className="h-7 px-2 rounded bg-[#000f55] text-white text-xs"
+                  className="h-7 px-3 rounded-lg bg-neutral-900 text-white text-xs font-semibold hover:bg-neutral-800 transition-colors"
                 >
                   Save
                 </button>
@@ -117,7 +117,7 @@ export function FormulaBuilder({
               key={op}
               type="button"
               onClick={() => onAddCalculo(op)}
-              className="px-2 py-1 rounded-lg text-xs bg-gray-50 border border-gray-200 hover:bg-gray-100 font-mono"
+              className="px-3 py-1.5 rounded-lg text-sm bg-neutral-50 border border-neutral-200 text-neutral-600 hover:bg-neutral-100 font-mono transition-colors"
             >
               {label}
             </button>
@@ -127,8 +127,8 @@ export function FormulaBuilder({
 
       {calculos.length > 0 && (
         <div>
-          <Label className="text-sm">Calculation</Label>
-          <div className="flex flex-wrap gap-1 mt-2 p-2 border rounded-lg bg-gray-50 min-h-[40px]">
+          <Label className="text-sm font-medium text-neutral-500">Calculation</Label>
+          <div className="flex flex-wrap gap-1.5 mt-2 p-3 border border-neutral-200 rounded-xl bg-neutral-50/50 min-h-[48px]">
             {calculos.map((item, i) => (
               <button
                 key={i}
@@ -137,14 +137,14 @@ export function FormulaBuilder({
                 onDragStart={() => setDragIndex(i)}
                 onDragOver={(e) => {
                   e.preventDefault();
-                  e.currentTarget.classList.add("ring-2", "ring-primary/40");
+                  e.currentTarget.classList.add("ring-2", "ring-neutral-400");
                 }}
                 onDragLeave={(e) => {
-                  e.currentTarget.classList.remove("ring-2", "ring-primary/40");
+                  e.currentTarget.classList.remove("ring-2", "ring-neutral-400");
                 }}
                 onDrop={(e) => {
                   e.preventDefault();
-                  e.currentTarget.classList.remove("ring-2", "ring-primary/40");
+                  e.currentTarget.classList.remove("ring-2", "ring-neutral-400");
                   if (dragIndex !== null) {
                     onReorder(dragIndex, i);
                     setDragIndex(null);
@@ -152,23 +152,23 @@ export function FormulaBuilder({
                 }}
                 onDragEnd={() => setDragIndex(null)}
                 onClick={() => onRemoveItem(i)}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs cursor-grab active:cursor-grabbing transition-colors hover:bg-red-50 hover:border-red-200 hover:scale-105 ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm cursor-grab active:cursor-grabbing transition-colors hover:bg-red-50 hover:border-red-200 ${
                   item.operator
-                    ? "bg-blue-50 border border-blue-200 text-blue-700 font-mono"
-                    : "bg-purple-50 border border-purple-200 text-purple-700"
+                    ? "bg-neutral-100 border border-neutral-300 text-neutral-700 font-mono"
+                    : "bg-neutral-800 border border-neutral-800 text-white"
                 } ${dragIndex === i ? "opacity-50" : ""}`}
               >
                 {!item.operator && (
                   <Database className="h-3 w-3" />
                 )}
                 {item.name}
-                <X className="h-3 w-3 ml-1 opacity-50" />
+                <X className="h-3 w-3 ml-0.5 opacity-50" />
               </button>
             ))}
           </div>
           {formulaPreview !== null && (
-            <div className="mt-2 text-xs text-muted-foreground">
-              Result: <span className="font-medium text-foreground">€{formulaPreview.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</span>
+            <div className="mt-2 text-sm text-neutral-500">
+              Result: <span className="font-semibold text-neutral-900">{formulaPreview.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</span>
             </div>
           )}
         </div>

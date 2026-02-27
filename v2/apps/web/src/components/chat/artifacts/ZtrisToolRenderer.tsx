@@ -8,22 +8,32 @@ import { trpc } from "@/lib/trpc-client";
 import { useEffect, useRef } from "react";
 
 const ZTRIS_TOOLS = new Set([
+  "create_project",
+  "define_ontologies",
   "list_nodes",
   "add_node",
+  "build_tree",
   "update_node",
   "delete_node",
   "update_scenery",
   "set_formula",
+  "refine_nodes",
+  "set_scenario_values",
   "run_simulation",
   "query_project_db",
 ]);
 
 const MUTATION_TOOLS = new Set([
+  "create_project",
+  "define_ontologies",
   "add_node",
+  "build_tree",
   "update_node",
   "delete_node",
   "update_scenery",
   "set_formula",
+  "refine_nodes",
+  "set_scenario_values",
 ]);
 
 interface ZtrisToolRendererProps {
@@ -54,18 +64,23 @@ export function ZtrisToolRenderer(props: ZtrisToolRendererProps) {
     const out = output as Record<string, unknown>;
     if (!out.success) return;
 
-    // Derive projectId from the tool input
+    // Derive projectId from the tool input or output
     const projectId =
-      (input.projectId as number) || (out.projectId as number | undefined);
+      (input.projectId as string) ||
+      (out.projectId as string | undefined) ||
+      ((out.project as any)?.id as string | undefined);
 
     const key = `${toolName}-${props.toolCallId}`;
     if (invalidatedRef.current === key) return;
     invalidatedRef.current = key;
 
-    // Invalidate all project queries so the build page updates
+    // Invalidate all project + subsystem queries so the build page updates
     if (projectId) {
       utils.project.getById.invalidate({ id: projectId });
+      utils.subsystem.list.invalidate({ projectId });
     }
+    // Broad invalidations to catch slug-based queries
+    utils.project.getBySlug.invalidate();
     utils.project.list.invalidate();
   }, [state, toolName, output, input, utils, props.toolCallId]);
 
@@ -97,12 +112,57 @@ export function ZtrisToolRenderer(props: ZtrisToolRendererProps) {
         />
       );
 
+    case "create_project":
     case "add_node":
     case "update_node":
     case "delete_node":
     case "update_scenery":
     case "set_formula":
       return <MutationCard toolName={toolName} output={out} />;
+
+    case "define_ontologies":
+      return (
+        <MutationCard
+          toolName={toolName}
+          output={{
+            ...out,
+            summary: `Defined ${(out.ontologyCount as number) || 0} ontologies`,
+          }}
+        />
+      );
+
+    case "build_tree":
+      return (
+        <MutationCard
+          toolName={toolName}
+          output={{
+            ...out,
+            summary: `Created ${(out.nodeCount as number) || 0} nodes`,
+          }}
+        />
+      );
+
+    case "refine_nodes":
+      return (
+        <MutationCard
+          toolName={toolName}
+          output={{
+            ...out,
+            summary: `Refined ${(out.refinedCount as number) || 0} nodes`,
+          }}
+        />
+      );
+
+    case "set_scenario_values":
+      return (
+        <MutationCard
+          toolName={toolName}
+          output={{
+            ...out,
+            summary: `Updated ${(out.updatedCount as number) || 0} nodes for "${(out.sceneryName as string) || "scenario"}"`,
+          }}
+        />
+      );
 
     case "run_simulation":
       if (out.error) {

@@ -1,5 +1,7 @@
 "use client";
 
+import "katex/dist/katex.min.css";
+
 import { useMemo, useRef, useCallback, useState } from "react";
 import {
   EditorRoot,
@@ -25,6 +27,9 @@ import {
   HorizontalRule,
   CharacterCount,
   CodeBlockLowlight,
+  Youtube,
+  Mathematics,
+  GlobalDragHandle,
   HighlightExtension,
   // Utilities
   createSuggestionItems,
@@ -33,11 +38,13 @@ import {
   handleImagePaste,
 } from "novel";
 import { Node, mergeAttributes } from "@tiptap/core";
-import TextAlign from "@tiptap/extension-text-align";
-import Table from "@tiptap/extension-table";
-import TableRow from "@tiptap/extension-table-row";
-import TableCell from "@tiptap/extension-table-cell";
-import TableHeader from "@tiptap/extension-table-header";
+import { TextAlign } from "@tiptap/extension-text-align";
+import { Table } from "@tiptap/extension-table";
+import { TableRow } from "@tiptap/extension-table-row";
+import { TableCell } from "@tiptap/extension-table-cell";
+import { TableHeader } from "@tiptap/extension-table-header";
+import { Superscript } from "@tiptap/extension-superscript";
+import { Subscript } from "@tiptap/extension-subscript";
 import { common, createLowlight } from "lowlight";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -61,13 +68,26 @@ import {
   X,
   Link2,
   Unlink,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  ChevronDown,
   Palette,
+  Highlighter,
   Table as TableIcon,
   CodeXml,
+  Calculator,
+  Youtube as YoutubeIcon,
   Info,
+  AlertTriangle,
+  CheckCircle,
+  Type,
+  Superscript as SuperscriptIcon,
+  Subscript as SubscriptIcon,
+  SquarePlus,
+  SquareMinus,
   Columns2,
   Rows2,
-  SquareMinus,
   Trash2,
 } from "lucide-react";
 
@@ -236,11 +256,24 @@ const extensions = [
     },
   }),
   CharacterCount,
+  // ── New extensions ──
+  GlobalDragHandle.configure({
+    dragHandleWidth: 20,
+    scrollTreshold: 100,
+  }),
   CodeBlockLowlight.configure({
     lowlight,
     HTMLAttributes: {
       class: "not-prose",
     },
+  }),
+  Youtube.configure({
+    HTMLAttributes: { class: "not-prose" },
+    inline: false,
+    ccLanguage: "en",
+  }),
+  Mathematics.configure({
+    HTMLAttributes: { class: "not-prose" },
   }),
   TextAlign.configure({
     types: ["heading", "paragraph"],
@@ -252,6 +285,8 @@ const extensions = [
   TableRow,
   TableCell,
   TableHeader,
+  Superscript,
+  Subscript,
   Callout,
 ];
 
@@ -259,10 +294,26 @@ const extensions = [
 
 let globalFileInputTrigger: (() => void) | null = null;
 let globalAiImageTrigger: (() => void) | null = null;
+let globalYoutubeTrigger: (() => void) | null = null;
 
 // ─── Slash Command Items ─────────────────────────────────────────────────────
 
 const suggestionItems = createSuggestionItems([
+  // ── Basic Blocks ──
+  {
+    title: "Text",
+    description: "Plain paragraph text",
+    searchTerms: ["paragraph", "text", "plain"],
+    icon: <Type className="h-4 w-4" />,
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .setNode("paragraph")
+        .run();
+    },
+  },
   {
     title: "Heading 1",
     description: "Large section heading",
@@ -335,7 +386,7 @@ const suggestionItems = createSuggestionItems([
   {
     title: "Quote",
     description: "Blockquote for emphasis",
-    searchTerms: ["blockquote", "quote"],
+    searchTerms: ["blockquote", "callout", "quote"],
     icon: <Quote className="h-4 w-4" />,
     command: ({ editor, range }) => {
       editor.chain().focus().deleteRange(range).toggleBlockquote().run();
@@ -350,10 +401,11 @@ const suggestionItems = createSuggestionItems([
       editor.chain().focus().deleteRange(range).setHorizontalRule().run();
     },
   },
+  // ── Callouts ──
   {
     title: "Callout",
     description: "Highlighted info block",
-    searchTerms: ["callout", "info", "tip", "note", "warning", "success"],
+    searchTerms: ["callout", "info", "tip", "note"],
     icon: <Info className="h-4 w-4" />,
     command: ({ editor, range }) => {
       editor
@@ -368,6 +420,43 @@ const suggestionItems = createSuggestionItems([
         .run();
     },
   },
+  {
+    title: "Warning",
+    description: "Warning callout block",
+    searchTerms: ["warning", "caution", "alert"],
+    icon: <AlertTriangle className="h-4 w-4" />,
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent({
+          type: "callout",
+          attrs: { type: "warning" },
+          content: [{ type: "paragraph" }],
+        })
+        .run();
+    },
+  },
+  {
+    title: "Success",
+    description: "Success callout block",
+    searchTerms: ["success", "done", "check"],
+    icon: <CheckCircle className="h-4 w-4" />,
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent({
+          type: "callout",
+          attrs: { type: "success" },
+          content: [{ type: "paragraph" }],
+        })
+        .run();
+    },
+  },
+  // ── Media ──
   {
     title: "Image",
     description: "Upload an image file",
@@ -388,6 +477,17 @@ const suggestionItems = createSuggestionItems([
       globalAiImageTrigger?.();
     },
   },
+  {
+    title: "YouTube",
+    description: "Embed a YouTube video",
+    searchTerms: ["youtube", "video", "embed"],
+    icon: <YoutubeIcon className="h-4 w-4" />,
+    command: ({ editor, range }) => {
+      editor.chain().focus().deleteRange(range).run();
+      globalYoutubeTrigger?.();
+    },
+  },
+  // ── Advanced ──
   {
     title: "Table",
     description: "Insert a table with rows and columns",
@@ -411,7 +511,130 @@ const suggestionItems = createSuggestionItems([
       editor.chain().focus().deleteRange(range).toggleCodeBlock().run();
     },
   },
+  {
+    title: "Math Equation",
+    description: "LaTeX math expression",
+    searchTerms: ["math", "equation", "latex", "formula", "katex"],
+    icon: <Calculator className="h-4 w-4" />,
+    command: ({ editor, range }) => {
+      editor
+        .chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent("$$E = mc^2$$")
+        .run();
+    },
+  },
 ]);
+
+// ─── Bubble Menu: Turn-Into Dropdown ─────────────────────────────────────────
+
+function TurnIntoDropdown() {
+  const { editor } = useEditor();
+  const [open, setOpen] = useState(false);
+
+  if (!editor) return null;
+
+  const currentBlock = (() => {
+    if (editor.isActive("heading", { level: 1 })) return "Heading 1";
+    if (editor.isActive("heading", { level: 2 })) return "Heading 2";
+    if (editor.isActive("heading", { level: 3 })) return "Heading 3";
+    if (editor.isActive("bulletList")) return "Bullet List";
+    if (editor.isActive("orderedList")) return "Numbered";
+    if (editor.isActive("taskList")) return "To-do";
+    if (editor.isActive("blockquote")) return "Quote";
+    if (editor.isActive("codeBlock")) return "Code";
+    return "Text";
+  })();
+
+  const options = [
+    {
+      label: "Text",
+      icon: Type,
+      action: () => editor.chain().focus().setParagraph().run(),
+    },
+    {
+      label: "Heading 1",
+      icon: Heading1,
+      action: () =>
+        editor.chain().focus().setNode("heading", { level: 1 }).run(),
+    },
+    {
+      label: "Heading 2",
+      icon: Heading2,
+      action: () =>
+        editor.chain().focus().setNode("heading", { level: 2 }).run(),
+    },
+    {
+      label: "Heading 3",
+      icon: Heading3,
+      action: () =>
+        editor.chain().focus().setNode("heading", { level: 3 }).run(),
+    },
+    {
+      label: "Bullet List",
+      icon: List,
+      action: () => editor.chain().focus().toggleBulletList().run(),
+    },
+    {
+      label: "Numbered",
+      icon: ListOrdered,
+      action: () => editor.chain().focus().toggleOrderedList().run(),
+    },
+    {
+      label: "To-do",
+      icon: ListChecks,
+      action: () => editor.chain().focus().toggleTaskList().run(),
+    },
+    {
+      label: "Quote",
+      icon: Quote,
+      action: () => editor.chain().focus().toggleBlockquote().run(),
+    },
+    {
+      label: "Code",
+      icon: CodeXml,
+      action: () => editor.chain().focus().toggleCodeBlock().run(),
+    },
+  ];
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-neutral-600 hover:bg-neutral-100 transition-colors whitespace-nowrap"
+      >
+        {currentBlock}
+        <ChevronDown className="h-3 w-3" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute top-full left-0 mt-1 z-50 w-44 rounded-xl border border-neutral-200 bg-white shadow-xl shadow-black/10 overflow-hidden py-1">
+            {options.map((opt) => (
+              <button
+                key={opt.label}
+                onClick={() => {
+                  opt.action();
+                  setOpen(false);
+                }}
+                className={cn(
+                  "flex items-center gap-2.5 w-full px-3 py-2 text-xs text-left hover:bg-neutral-50 transition-colors",
+                  currentBlock === opt.label
+                    ? "text-teal-600 font-medium"
+                    : "text-neutral-700"
+                )}
+              >
+                <opt.icon className="h-3.5 w-3.5 shrink-0" />
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 // ─── Bubble Menu: Link Editor ────────────────────────────────────────────────
 
@@ -594,6 +817,38 @@ function ColorDropdown() {
   );
 }
 
+// ─── Bubble Menu: Alignment ──────────────────────────────────────────────────
+
+function AlignmentButtons() {
+  const { editor } = useEditor();
+  if (!editor) return null;
+
+  const alignments = [
+    { name: "left", icon: AlignLeft },
+    { name: "center", icon: AlignCenter },
+    { name: "right", icon: AlignRight },
+  ] as const;
+
+  return (
+    <>
+      {alignments.map((a) => (
+        <button
+          key={a.name}
+          onClick={() => editor.chain().focus().setTextAlign(a.name).run()}
+          className={cn(
+            "p-1.5 rounded-md transition-colors",
+            editor.isActive({ textAlign: a.name })
+              ? "bg-neutral-800 text-white"
+              : "text-neutral-600 hover:bg-neutral-100"
+          )}
+        >
+          <a.icon className="h-3.5 w-3.5" />
+        </button>
+      ))}
+    </>
+  );
+}
+
 // ─── Bubble Menu: Table Controls ─────────────────────────────────────────────
 
 function TableControls() {
@@ -635,7 +890,7 @@ function TableControls() {
   );
 }
 
-// ─── Bubble Menu Content (simplified) ────────────────────────────────────────
+// ─── Bubble Menu Content (full) ──────────────────────────────────────────────
 
 function BubbleMenuContent() {
   const { editor } = useEditor();
@@ -672,10 +927,25 @@ function BubbleMenuContent() {
       isActive: editor.isActive("code"),
       action: () => editor.chain().focus().toggleCode().run(),
     },
+    {
+      name: "superscript",
+      icon: SuperscriptIcon,
+      isActive: editor.isActive("superscript"),
+      action: () => editor.chain().focus().toggleSuperscript().run(),
+    },
+    {
+      name: "subscript",
+      icon: SubscriptIcon,
+      isActive: editor.isActive("subscript"),
+      action: () => editor.chain().focus().toggleSubscript().run(),
+    },
   ];
 
   return (
     <>
+      <TurnIntoDropdown />
+      <div className="w-px h-5 bg-neutral-200 mx-0.5" />
+
       {formatItems.map((item) => (
         <EditorBubbleItem key={item.name} onSelect={item.action}>
           <button
@@ -694,6 +964,9 @@ function BubbleMenuContent() {
       <div className="w-px h-5 bg-neutral-200 mx-0.5" />
       <LinkButton />
       <ColorDropdown />
+
+      <div className="w-px h-5 bg-neutral-200 mx-0.5" />
+      <AlignmentButtons />
 
       <TableControls />
     </>
@@ -778,12 +1051,68 @@ function AiImagePanel({
   );
 }
 
+// ─── YouTube Embed Panel ─────────────────────────────────────────────────────
+
+function YouTubePanel({
+  onEmbed,
+  onClose,
+}: {
+  onEmbed: (url: string) => void;
+  onClose: () => void;
+}) {
+  const [url, setUrl] = useState("");
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!url.trim()) return;
+    onEmbed(url.trim());
+  };
+
+  return (
+    <div className="mx-4 mb-3 rounded-xl border border-red-200 bg-red-50/30 p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <YoutubeIcon className="h-4 w-4 text-red-600" />
+          <span className="text-xs font-semibold text-red-700">
+            Embed YouTube Video
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1 rounded-md text-neutral-400 hover:text-neutral-600 hover:bg-white/60 transition-colors"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <form onSubmit={handleSubmit} className="flex items-center gap-2">
+        <input
+          type="url"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://www.youtube.com/watch?v=…"
+          autoFocus
+          className="flex-1 text-sm bg-white border border-neutral-200 rounded-lg px-3 py-1.5 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-red-400/40 focus:border-red-300"
+        />
+        <button
+          type="submit"
+          disabled={!url.trim()}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors"
+        >
+          <YoutubeIcon className="h-3.5 w-3.5" />
+          Embed
+        </button>
+      </form>
+    </div>
+  );
+}
+
 // ─── Editor Component ────────────────────────────────────────────────────────
 
 interface StrategyNarrativeEditorProps {
   value: string;
   onChange: (value: string) => void;
-  projectId?: string;
+  projectId?: number;
   coverStyle?: string | null;
   coverPrompt?: string | null;
 }
@@ -798,6 +1127,7 @@ export function StrategyNarrativeEditor({
   const editorRef = useRef<any>(null);
   const [showAiPanel, setShowAiPanel] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [showYoutubePanel, setShowYoutubePanel] = useState(false);
   const [charCount, setCharCount] = useState({ chars: 0, words: 0 });
 
   const initialContent = useMemo((): JSONContent | undefined => {
@@ -918,12 +1248,19 @@ export function StrategyNarrativeEditor({
     [projectId, coverStyle]
   );
 
+  const handleYoutubeEmbed = useCallback((url: string) => {
+    if (!editorRef.current) return;
+    editorRef.current.chain().focus().setYoutubeVideo({ src: url }).run();
+    setShowYoutubePanel(false);
+  }, []);
+
   // Register triggers for slash commands
   globalFileInputTrigger = () => fileInputRef.current?.click();
   globalAiImageTrigger = () => setShowAiPanel(true);
+  globalYoutubeTrigger = () => setShowYoutubePanel(true);
 
   return (
-    <div className="relative group/editor">
+    <div className="rounded-xl border border-neutral-200/60 bg-white overflow-hidden relative group/editor">
       {/* Hidden file input */}
       <input
         ref={fileInputRef}
@@ -933,13 +1270,91 @@ export function StrategyNarrativeEditor({
         className="hidden"
       />
 
-      {/* AI Image Panel (only when triggered from slash command) */}
+      {/* Toolbar */}
+      <div className="flex items-center gap-1 px-4 pt-3 pb-1 border-b border-neutral-100">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-700 hover:bg-neutral-50 rounded-lg transition-colors"
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
+          <span>Image</span>
+        </button>
+        {projectId && (
+          <button
+            type="button"
+            onClick={() => setShowAiPanel(!showAiPanel)}
+            disabled={isGeneratingAi}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg transition-colors",
+              showAiPanel
+                ? "text-teal-700 bg-teal-50"
+                : "text-neutral-500 hover:text-teal-700 hover:bg-teal-50"
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>AI Image</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setShowYoutubePanel(!showYoutubePanel)}
+          className={cn(
+            "flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg transition-colors",
+            showYoutubePanel
+              ? "text-red-700 bg-red-50"
+              : "text-neutral-500 hover:text-red-700 hover:bg-red-50"
+          )}
+        >
+          <YoutubeIcon className="h-3.5 w-3.5" />
+          <span>Video</span>
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            editorRef.current
+              ?.chain()
+              .focus()
+              .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+              .run()
+          }
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-700 hover:bg-neutral-50 rounded-lg transition-colors"
+        >
+          <TableIcon className="h-3.5 w-3.5" />
+          <span>Table</span>
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            editorRef.current?.chain().focus().toggleCodeBlock().run()
+          }
+          className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-700 hover:bg-neutral-50 rounded-lg transition-colors"
+        >
+          <CodeXml className="h-3.5 w-3.5" />
+          <span>Code</span>
+        </button>
+
+        {/* Character count (right-aligned) */}
+        <div className="ml-auto text-[10px] text-neutral-400 tabular-nums">
+          {charCount.words} words · {charCount.chars} chars
+        </div>
+      </div>
+
+      {/* AI Image Panel */}
       {showAiPanel && (
         <AiImagePanel
           onGenerate={handleAiGenerate}
           onClose={() => setShowAiPanel(false)}
           isGenerating={isGeneratingAi}
           coverStyle={coverStyle}
+        />
+      )}
+
+      {/* YouTube Panel */}
+      {showYoutubePanel && (
+        <YouTubePanel
+          onEmbed={handleYoutubeEmbed}
+          onClose={() => setShowYoutubePanel(false)}
         />
       )}
 
@@ -1014,11 +1429,6 @@ export function StrategyNarrativeEditor({
           </EditorCommand>
         </EditorContent>
       </EditorRoot>
-
-      {/* Character count footer */}
-      <div className="px-4 py-2 text-[10px] text-neutral-400 tabular-nums text-right border-t border-neutral-100">
-        {charCount.words} words · {charCount.chars} chars
-      </div>
     </div>
   );
 }
@@ -1077,8 +1487,16 @@ const viewerExtensions = [
     },
   }),
   TaskItem.configure({ nested: true }),
+  // Viewer-only extensions (rendering support)
   CodeBlockLowlight.configure({
     lowlight,
+    HTMLAttributes: { class: "not-prose" },
+  }),
+  Youtube.configure({
+    HTMLAttributes: { class: "not-prose" },
+    inline: false,
+  }),
+  Mathematics.configure({
     HTMLAttributes: { class: "not-prose" },
   }),
   TextAlign.configure({
@@ -1091,6 +1509,8 @@ const viewerExtensions = [
   TableRow,
   TableCell,
   TableHeader,
+  Superscript,
+  Subscript,
   Callout,
 ];
 

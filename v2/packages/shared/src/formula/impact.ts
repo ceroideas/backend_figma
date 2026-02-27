@@ -1,7 +1,9 @@
 import { evaluateExpression } from "./evaluator";
 import { resolveFormulaValue, resolveDynamicYears, buildNodeMap } from "./parser";
 import { isNodeRef } from "../slug";
-import type { NodeWithSceneries, ProjectData, Formula } from "./types";
+import type { NodeWithSceneries, ProjectData, Formula, FormulaToken } from "./types";
+
+type NodeMap = Map<string, NodeWithSceneries>;
 
 export interface NodeImpact {
   nodeId: string;
@@ -14,11 +16,17 @@ export interface NodeImpact {
   percentage: number;
 }
 
+/** Check if a formula token is a node reference. */
+function isNodeToken(token: FormulaToken): boolean {
+  if (typeof token === "number") return true;
+  return isNodeRef(token);
+}
+
 export function getNodeValue(
   node: NodeWithSceneries,
   sceneryName: string,
   year: string,
-  nodeMap: Map<string, NodeWithSceneries>,
+  nodeMap: NodeMap,
   project: ProjectData
 ): number {
   if (node.type === "CONSTANT") {
@@ -45,18 +53,19 @@ export function calculateTier0WithOverride(
   overrideValue: number,
   sceneryName: string,
   year: string,
-  nodeMap: Map<string, NodeWithSceneries>,
+  nodeMap: NodeMap,
   project: ProjectData
 ): number {
   if (!tier0.formula || tier0.formula.length === 0) return 0;
 
   const parts: string[] = [];
   for (const token of tier0.formula as Formula) {
-    if (isNodeRef(token)) {
-      if (token === overrideNodeId) {
+    if (isNodeToken(token)) {
+      const tokenKey = String(token);
+      if (tokenKey === overrideNodeId) {
         parts.push(String(overrideValue));
       } else {
-        const refNode = nodeMap.get(token);
+        const refNode = nodeMap.get(tokenKey);
         if (!refNode) {
           parts.push("0");
           continue;
@@ -75,7 +84,7 @@ export function calculateTier0WithOverride(
 export function classifyFormulaOperators(formula: Formula): "sum-only" | "subtract-only" | "multiply" | "divide" | "mixed" {
   const operators: string[] = [];
   for (const token of formula) {
-    if (!isNodeRef(token) && ["+", "-", "*", "/"].includes(token)) {
+    if (typeof token === "string" && ["+", "-", "*", "/"].includes(token)) {
       operators.push(token);
     }
   }
@@ -163,7 +172,7 @@ export function calculateDivideImpacts(
   formula: Formula,
   tier0OldVal: number,
   tier0NewVal: number,
-  nodeMap: Map<string, NodeWithSceneries>,
+  nodeMap: NodeMap,
   sceneryName: string,
   year1: string,
   year2: string,
@@ -203,7 +212,7 @@ export function calculateDeepNodeImpact(
   targetNewValue: number,
   sceneryName: string,
   year: string,
-  nodeMap: Map<string, NodeWithSceneries>,
+  nodeMap: NodeMap,
   project: ProjectData
 ): number {
   const originalNode = nodeMap.get(targetNodeId);

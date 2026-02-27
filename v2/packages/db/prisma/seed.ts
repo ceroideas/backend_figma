@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { hash } from "bcryptjs";
-import { createLogger } from "@ztris/shared";
+import { randomUUID } from "crypto";
+import { createLogger, generateSlug } from "@ztris/shared";
 
 const prisma = new PrismaClient();
 const log = createLogger("db:seed");
@@ -14,6 +15,7 @@ async function main() {
     where: { email: "miguel@anlak.es" },
     update: {},
     create: {
+      id: randomUUID(),
       name: "Miguel",
       email: "miguel@anlak.es",
       password: adminPassword,
@@ -25,8 +27,11 @@ async function main() {
   log.info(`Admin user created: ${admin.email}`);
 
   // Create demo project
+  const projectId = randomUUID();
   const project = await prisma.project.create({
     data: {
+      id: projectId,
+      slug: generateSlug("Demo Financial Model", projectId),
       userId: admin.id,
       name: "Demo Financial Model",
       yearFrom: 2024,
@@ -40,6 +45,7 @@ async function main() {
   // Create tier-0 (root) node
   const revenue = await prisma.node.create({
     data: {
+      id: randomUUID(),
       projectId: project.id,
       tier: 0,
       name: "Total Revenue",
@@ -52,6 +58,7 @@ async function main() {
   // Create tier-1 nodes
   const productSales = await prisma.node.create({
     data: {
+      id: randomUUID(),
       projectId: project.id,
       parentNodeId: revenue.id,
       tier: 1,
@@ -65,6 +72,7 @@ async function main() {
 
   const serviceFees = await prisma.node.create({
     data: {
+      id: randomUUID(),
       projectId: project.id,
       parentNodeId: revenue.id,
       tier: 1,
@@ -99,6 +107,7 @@ async function main() {
 
       await prisma.scenery.create({
         data: {
+          id: randomUUID(),
           nodeId: node.id,
           name: scenario,
           years,

@@ -10,7 +10,7 @@ export const subsystemRouter = router({
       if (!role || !READ_ROLES.has(role)) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
-      return ctx.prisma.subsystem.findMany({
+      return ctx.prisma.nodeGroup.findMany({
         where: { projectId: input.projectId },
         orderBy: { sortOrder: "asc" },
         include: {
@@ -45,7 +45,7 @@ export const subsystemRouter = router({
       if (input.description !== undefined) data.description = input.description;
       if (input.behavior !== undefined) data.behavior = input.behavior;
 
-      return ctx.prisma.subsystem.create({ data: data as any });
+      return ctx.prisma.nodeGroup.create({ data: data as any });
     }),
 
   update: protectedProcedure
@@ -62,7 +62,7 @@ export const subsystemRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const { id, ...rest } = input;
-      const subsystem = await ctx.prisma.subsystem.findUnique({
+      const subsystem = await ctx.prisma.nodeGroup.findUnique({
         where: { id },
         select: { projectId: true },
       });
@@ -79,7 +79,7 @@ export const subsystemRouter = router({
       if (rest.behavior !== undefined) data.behavior = rest.behavior;
       if (rest.coreNodeId !== undefined) data.coreNodeId = rest.coreNodeId;
 
-      return ctx.prisma.subsystem.update({
+      return ctx.prisma.nodeGroup.update({
         where: { id },
         data: data as any,
       });
@@ -93,7 +93,7 @@ export const subsystemRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const subsystem = await ctx.prisma.subsystem.findUnique({
+      const subsystem = await ctx.prisma.nodeGroup.findUnique({
         where: { id: input.subsystemId },
         select: { projectId: true },
       });
@@ -101,7 +101,7 @@ export const subsystemRouter = router({
       const role = await resolveProjectRole(ctx.prisma, subsystem.projectId, ctx.user.id);
       if (!role || !WRITE_ROLES.has(role)) throw new TRPCError({ code: "FORBIDDEN" });
 
-      return ctx.prisma.subsystem.update({
+      return ctx.prisma.nodeGroup.update({
         where: { id: input.subsystemId },
         data: { coreNodeId: input.nodeId },
       });
@@ -110,7 +110,7 @@ export const subsystemRouter = router({
   delete: protectedProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
-      const subsystem = await ctx.prisma.subsystem.findUnique({
+      const subsystem = await ctx.prisma.nodeGroup.findUnique({
         where: { id: input.id },
         select: { projectId: true },
       });
@@ -118,7 +118,7 @@ export const subsystemRouter = router({
       const role = await resolveProjectRole(ctx.prisma, subsystem.projectId, ctx.user.id);
       if (!role || !WRITE_ROLES.has(role)) throw new TRPCError({ code: "FORBIDDEN" });
 
-      return ctx.prisma.subsystem.delete({
+      return ctx.prisma.nodeGroup.delete({
         where: { id: input.id },
       });
     }),

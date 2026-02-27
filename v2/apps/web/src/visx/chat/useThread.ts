@@ -31,16 +31,26 @@ export function useThread() {
       const res = await fetch('/api/threads');
       if (res.ok) {
         const data = await res.json();
-        setThreads(data.threads);
+        const list: ThreadSummary[] = data.threads;
+        setThreads(list);
+        return list;
       }
     } catch {
       // API unavailable — keep empty
     }
+    return null;
   }, []);
 
-  // Load threads on mount
+  // Load threads on mount and validate stored activeThreadId
   useEffect(() => {
-    fetchThreads();
+    fetchThreads().then(list => {
+      if (!list) return;
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored && !list.some(t => t.id === stored)) {
+        // Stale thread ID — clear it
+        setActiveThreadId(null);
+      }
+    });
   }, [fetchThreads]);
 
   const createThread = useCallback(async (title?: string) => {

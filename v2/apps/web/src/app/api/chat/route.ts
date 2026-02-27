@@ -1,4 +1,4 @@
-import { streamText, stepCountIs } from "ai";
+import { streamText, stepCountIs, convertToModelMessages } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { getSession } from "@/lib/auth";
 import { buildZtrisSystemPrompt } from "./ztris-prompt";
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   }
 
   const { messages, threadId, context } = await req.json();
-  const projectId = context?.projectId as number | undefined;
+  const projectId = context?.projectId as string | undefined;
 
   // Build project context for the system prompt
   let projectContext: Parameters<typeof buildZtrisSystemPrompt>[0];
@@ -64,12 +64,15 @@ export async function POST(req: Request) {
   const modelId =
     process.env.OPENROUTER_MODEL || "anthropic/claude-sonnet-4-5-20250929";
 
+  // convertToModelMessages is async in AI SDK v6 — must await
+  const modelMessages = await convertToModelMessages(messages);
+
   const result = streamText({
     model: openrouter(modelId),
     system: systemPrompt,
-    messages,
+    messages: modelMessages,
     tools,
-    stopWhen: stepCountIs(10),
+    stopWhen: stepCountIs(30),
   });
 
   return result.toUIMessageStreamResponse();

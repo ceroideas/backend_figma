@@ -12,8 +12,8 @@ export default async function AuthLayout({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted p-4">
-      <div className="w-full max-w-md">{children}</div>
+    <div className="flex min-h-screen items-center justify-center bg-[#c8ccd0] p-4 lg:p-6">
+      {children}
     </div>
   );
 }

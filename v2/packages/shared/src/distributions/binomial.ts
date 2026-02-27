@@ -2,10 +2,10 @@
  * Binomial distribution sampling.
  * Count successes in n Bernoulli trials.
  */
-export function binomialSample(trials: number, probability: number): number {
+export function binomialSample(trials: number, probability: number, rng: () => number = Math.random): number {
   let successes = 0;
   for (let i = 0; i < trials; i++) {
-    if (Math.random() < probability) successes++;
+    if (rng() < probability) successes++;
   }
   return successes;
 }

@@ -23,13 +23,13 @@ export function NodeFormFields({
 }: NodeFormFieldsProps) {
   return (
     <>
-      <div className="flex rounded-lg border overflow-hidden">
+      <div className="flex rounded-xl bg-neutral-100 p-1">
         <button
           type="button"
-          className={`flex-1 py-2 text-sm font-medium transition-colors ${
+          className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
             constante
-              ? "bg-[#000f55] text-white"
-              : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+              ? "bg-teal-600 text-white shadow-sm"
+              : "text-neutral-500 hover:text-neutral-700"
           }`}
           onClick={() => onToggleSwitch(true)}
         >
@@ -37,10 +37,10 @@ export function NodeFormFields({
         </button>
         <button
           type="button"
-          className={`flex-1 py-2 text-sm font-medium transition-colors ${
+          className={`flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all ${
             !constante
-              ? "bg-[#000f55] text-white"
-              : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+              ? "bg-teal-600 text-white shadow-sm"
+              : "text-neutral-500 hover:text-neutral-700"
           }`}
           onClick={() => onToggleSwitch(false)}
         >
@@ -49,22 +49,22 @@ export function NodeFormFields({
       </div>
 
       <div>
-        <Label className="text-sm">Variable name (*)</Label>
+        <Label className="text-sm font-medium text-neutral-500">Variable name (*)</Label>
         <Input
           value={variableName}
           onChange={(e) => onNameChange(e.target.value)}
           placeholder="Insert a name"
-          className="mt-1"
+          className="mt-1.5"
         />
       </div>
 
       <div>
-        <Label className="text-sm">Description</Label>
+        <Label className="text-sm font-medium text-neutral-500">Description</Label>
         <textarea
           value={variableDescription}
           onChange={(e) => onDescriptionChange(e.target.value)}
           placeholder="Insert a description"
-          className="mt-1 w-full rounded-md border px-3 py-2 text-sm min-h-[60px]"
+          className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-teal-300/50 min-h-[80px] transition-colors"
         />
       </div>
     </>

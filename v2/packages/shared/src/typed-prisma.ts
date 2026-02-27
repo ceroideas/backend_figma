@@ -17,9 +17,9 @@ import type {
 
 /** Minimal Prisma node shape — the fields we need to cast. */
 interface RawPrismaNode {
-  id: number;
-  projectId: number;
-  parentNodeId: number | null;
+  id: string;
+  projectId: string;
+  parentNodeId: string | null;
   tier: number;
   name: string;
   description: string | null;
@@ -40,8 +40,8 @@ interface RawPrismaNode {
 }
 
 interface RawPrismaScenery {
-  id: number;
-  nodeId: number;
+  id: string;
+  nodeId: string;
   name: string;
   years: unknown;
   dynamicYears: unknown;
@@ -49,8 +49,8 @@ interface RawPrismaScenery {
   [key: string]: unknown;
 }
 
-interface RawPrismaProject {
-  id: number;
+export interface RawPrismaProject {
+  id: string;
   yearFrom: number;
   yearTo: number;
   sceneryNames: unknown;

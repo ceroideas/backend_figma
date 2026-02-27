@@ -15,15 +15,24 @@ import {
   Crown,
   Eye,
   Network,
+  DollarSign,
+  TrendingUp,
+  ShoppingCart,
+  Factory,
+  Users,
+  Wallet,
+  BarChart3,
+  PieChart,
+  Target,
+  Briefcase,
+  Building2,
+  Zap,
+  Shield,
+  Globe,
+  Cpu,
+  Leaf,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import {
-  OntologyIcon,
-  OntologyIconMini,
-  OntologyIconPicker,
-  guessIconId,
-  resolveIconId,
-} from "@/components/shared/ontology-icon";
 
 const ONTOLOGY_COLORS = [
   "#5eead4",
@@ -35,6 +44,76 @@ const ONTOLOGY_COLORS = [
   "#7dd3fc",
   "#86efac",
 ];
+
+const ONTOLOGY_ICONS = [
+  { id: "dollar", icon: DollarSign, label: "Revenue" },
+  { id: "trending", icon: TrendingUp, label: "Growth" },
+  { id: "cart", icon: ShoppingCart, label: "Sales" },
+  { id: "factory", icon: Factory, label: "Operations" },
+  { id: "users", icon: Users, label: "People" },
+  { id: "wallet", icon: Wallet, label: "Costs" },
+  { id: "chart", icon: BarChart3, label: "Analytics" },
+  { id: "pie", icon: PieChart, label: "Distribution" },
+  { id: "target", icon: Target, label: "Goals" },
+  { id: "briefcase", icon: Briefcase, label: "Business" },
+  { id: "building", icon: Building2, label: "Assets" },
+  { id: "zap", icon: Zap, label: "Energy" },
+  { id: "shield", icon: Shield, label: "Risk" },
+  { id: "globe", icon: Globe, label: "Market" },
+  { id: "cpu", icon: Cpu, label: "Tech" },
+  { id: "leaf", icon: Leaf, label: "ESG" },
+] as const;
+
+/** Auto-select an icon based on ontology name keywords */
+function guessIcon(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes("revenue") || n.includes("income") || n.includes("earn")) return "dollar";
+  if (n.includes("growth") || n.includes("trend")) return "trending";
+  if (n.includes("sales") || n.includes("customer") || n.includes("acquisition")) return "cart";
+  if (n.includes("operat") || n.includes("production") || n.includes("manufactur")) return "factory";
+  if (n.includes("people") || n.includes("hr") || n.includes("team") || n.includes("staff") || n.includes("labor")) return "users";
+  if (n.includes("cost") || n.includes("expense") || n.includes("capex") || n.includes("opex")) return "wallet";
+  if (n.includes("profit") || n.includes("margin") || n.includes("ebitda") || n.includes("bottom")) return "chart";
+  if (n.includes("market") || n.includes("share") || n.includes("segment")) return "pie";
+  if (n.includes("target") || n.includes("goal") || n.includes("kpi")) return "target";
+  if (n.includes("invest") || n.includes("capital") || n.includes("fund")) return "briefcase";
+  if (n.includes("asset") || n.includes("property") || n.includes("real estate") || n.includes("infra")) return "building";
+  if (n.includes("energy") || n.includes("power") || n.includes("electric")) return "zap";
+  if (n.includes("risk") || n.includes("compliance") || n.includes("insurance")) return "shield";
+  if (n.includes("global") || n.includes("international") || n.includes("export")) return "globe";
+  if (n.includes("tech") || n.includes("software") || n.includes("digital") || n.includes("it")) return "cpu";
+  if (n.includes("sustain") || n.includes("esg") || n.includes("green") || n.includes("environ")) return "leaf";
+  return "chart";
+}
+
+function OntologyIcon({ name, color, size = 12, active = false }: { name: string; color: string; size?: number; active?: boolean }) {
+  const iconId = guessIcon(name);
+  const match = ONTOLOGY_ICONS.find((i) => i.id === iconId) ?? ONTOLOGY_ICONS[6]; // fallback to chart
+  const IconComponent = match.icon;
+  return (
+    <div
+      className="flex items-center justify-center rounded-lg transition-all duration-200"
+      style={{
+        width: size + 10,
+        height: size + 10,
+        background: active
+          ? `linear-gradient(135deg, ${color}18, ${color}08)`
+          : `${color}0a`,
+        border: `1px solid ${active ? `${color}30` : `${color}15`}`,
+      }}
+    >
+      <IconComponent
+        style={{
+          width: size,
+          height: size,
+          color: color,
+          opacity: active ? 1 : 0.7,
+          filter: active ? `drop-shadow(0 0 3px ${color}40)` : "none",
+        }}
+      />
+    </div>
+  );
+}
 
 interface SubsystemData {
   id: string;
@@ -53,10 +132,10 @@ interface OntologyPanelProps {
   activeSubsystemId: string | null;
   externalDependencyCounts?: Map<string, number>;
   onSelectSubsystem: (id: string | null) => void;
-  onCreate: (name: string, color: string, behavior?: string) => void;
+  onCreate: (name: string, color: string) => void;
   onUpdate: (
     id: string,
-    data: { name?: string; color?: string; description?: string; behavior?: string }
+    data: { name?: string; color?: string; description?: string }
   ) => void;
   onDelete: (id: string) => void;
 }
@@ -74,17 +153,13 @@ export function OntologyPanel({
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState(ONTOLOGY_COLORS[0]);
-  const [newIcon, setNewIcon] = useState("chart");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
-  const [editIcon, setEditIcon] = useState("chart");
 
   const handleCreate = () => {
     if (!newName.trim()) return;
-    const iconId = newIcon === guessIconId(newName.trim()) ? newIcon : newIcon;
-    onCreate(newName.trim(), newColor, iconId);
+    onCreate(newName.trim(), newColor);
     setNewName("");
-    setNewIcon("chart");
     setNewColor(ONTOLOGY_COLORS[(subsystems.length + 1) % ONTOLOGY_COLORS.length]);
     setShowNewForm(false);
   };
@@ -92,19 +167,12 @@ export function OntologyPanel({
   const handleStartEdit = (sub: SubsystemData) => {
     setEditingId(sub.id);
     setEditName(sub.name);
-    setEditIcon(resolveIconId(sub.behavior, sub.name));
   };
 
   const handleSaveEdit = (id: string) => {
     if (!editName.trim()) return;
-    onUpdate(id, { name: editName.trim(), behavior: editIcon });
+    onUpdate(id, { name: editName.trim() });
     setEditingId(null);
-  };
-
-  // When name changes in create form, auto-suggest icon
-  const handleNewNameChange = (name: string) => {
-    setNewName(name);
-    if (name.trim()) setNewIcon(guessIconId(name.trim()));
   };
 
   const totalNodes = subsystems.reduce((sum, s) => sum + s._count.nodes, 0);
@@ -133,14 +201,20 @@ export function OntologyPanel({
               </span>
               {/* Colored icons preview */}
               <div className="flex -space-x-0.5">
-                {subsystems.slice(0, 4).map((s) => (
-                  <OntologyIconMini
-                    key={s.id}
-                    iconId={s.behavior}
-                    name={s.name}
-                    color={s.color}
-                  />
-                ))}
+                {subsystems.slice(0, 4).map((s) => {
+                  const iconId = guessIcon(s.name);
+                  const match = ONTOLOGY_ICONS.find((i) => i.id === iconId) ?? ONTOLOGY_ICONS[6];
+                  const Ic = match.icon;
+                  return (
+                    <div
+                      key={s.id}
+                      className="w-4 h-4 rounded-md flex items-center justify-center border border-white"
+                      style={{ backgroundColor: `${s.color}18` }}
+                    >
+                      <Ic style={{ width: 8, height: 8, color: s.color }} />
+                    </div>
+                  );
+                })}
                 {subsystems.length > 4 && (
                   <div className="w-4 h-4 rounded-md bg-neutral-100 border border-white flex items-center justify-center">
                     <span className="text-[6px] font-bold text-neutral-400">+{subsystems.length - 4}</span>
@@ -207,23 +281,14 @@ export function OntologyPanel({
                       className="overflow-hidden"
                     >
                       <div className="p-3 mb-2 rounded-xl bg-neutral-50/80 border border-neutral-100">
-                        <div className="flex items-center gap-2">
-                          {/* Icon picker */}
-                          <OntologyIconPicker
-                            value={newIcon}
-                            color={newColor}
-                            onChange={setNewIcon}
-                            size={12}
-                          />
-                          <Input
-                            value={newName}
-                            onChange={(e) => handleNewNameChange(e.target.value)}
-                            placeholder="Ontology name..."
-                            className="h-8 text-xs bg-white border-neutral-200 focus:border-teal-300 focus:ring-teal-200/50"
-                            onKeyDown={(e) => e.key === "Enter" && handleCreate()}
-                            autoFocus
-                          />
-                        </div>
+                        <Input
+                          value={newName}
+                          onChange={(e) => setNewName(e.target.value)}
+                          placeholder="Ontology name..."
+                          className="h-8 text-xs bg-white border-neutral-200 focus:border-teal-300 focus:ring-teal-200/50"
+                          onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+                          autoFocus
+                        />
                         <div className="flex items-center gap-1.5 mt-2.5">
                           {ONTOLOGY_COLORS.map((c) => (
                             <button
@@ -292,14 +357,8 @@ export function OntologyPanel({
                     return (
                       <motion.div key={sub.id} variants={staggerItem}>
                         {isEditing ? (
-                          /* ── Edit mode with icon picker ── */
-                          <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-neutral-50">
-                            <OntologyIconPicker
-                              value={editIcon}
-                              color={sub.color}
-                              onChange={setEditIcon}
-                              size={11}
-                            />
+                          /* ── Edit mode ── */
+                          <div className="flex items-center gap-1 px-2 py-1.5 rounded-xl bg-neutral-50">
                             <Input
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
@@ -359,10 +418,9 @@ export function OntologyPanel({
                             )}
 
                             <div className="flex items-start gap-2.5 px-3 py-2.5">
-                              {/* Ontology icon (from stored behavior or auto-guessed) */}
+                              {/* Ontology icon */}
                               <div className="relative mt-0.5 shrink-0">
                                 <OntologyIcon
-                                  iconId={sub.behavior}
                                   name={sub.name}
                                   color={sub.color}
                                   size={11}
@@ -392,6 +450,13 @@ export function OntologyPanel({
                                     </span>
                                   )}
                                 </div>
+
+                                {/* Behavior description */}
+                                {sub.behavior && (
+                                  <p className="text-[10px] text-neutral-400 leading-snug mt-0.5 line-clamp-2">
+                                    {sub.behavior}
+                                  </p>
+                                )}
 
                                 {/* Core node badge */}
                                 {sub.coreNode && (

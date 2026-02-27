@@ -7,23 +7,36 @@
   --color-muted-foreground: #737373;
   --color-border: #e5e5e5;
   --color-input: #e5e5e5;
-  --color-ring: #0a0a0a;
-  --color-primary: #0a0a0a;
-  --color-primary-foreground: #fafafa;
+  --color-ring: #a3a3a3;
+
+  /* ── Primary: Dark neutral (action buttons, active states) ── */
+  --color-primary: #171717;
+  --color-primary-foreground: #ffffff;
+
   --color-secondary: #f5f5f5;
-  --color-secondary-foreground: #0a0a0a;
+  --color-secondary-foreground: #171717;
   --color-destructive: #ef4444;
   --color-destructive-foreground: #fafafa;
   --color-accent: #f5f5f5;
-  --color-accent-foreground: #0a0a0a;
+  --color-accent-foreground: #171717;
   --color-card: #ffffff;
   --color-card-foreground: #0a0a0a;
   --color-popover: #ffffff;
   --color-popover-foreground: #0a0a0a;
+
+  /* ── Semantic ── */
+  --color-positive: #3a9a6e;
+  --color-negative: #E07070;
+  --color-warning: #D4A340;
+
+  /* ── Brand teal (charts & data viz only) ── */
+  --color-brand: #14b8a6;
+  --color-brand-light: #ccfbf1;
+
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 }
 
 @layer base {
@@ -34,3 +47,504 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer utilities {
+  .backdrop-modal {
+    @apply backdrop-blur-[10px] bg-black/45;
+  }
+  .shadow-glow-teal {
+    box-shadow: 0 0 20px rgba(20, 184, 166, 0.3), 0 0 40px rgba(20, 184, 166, 0.1);
+  }
+  .font-handwriting {
+    font-family: var(--font-handwriting), cursive;
+  }
+}
+
+/* ─── Ontology glow pulse ─── */
+.ontology-glow {
+  animation: ontology-pulse 3.5s ease-in-out infinite;
+}
+@keyframes ontology-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 8px var(--glow-color, rgba(20,184,166,0.1)),
+      0 0 20px var(--glow-color, rgba(20,184,166,0.06)),
+      inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  50% {
+    box-shadow:
+      0 0 14px var(--glow-color, rgba(20,184,166,0.2)),
+      0 0 32px var(--glow-color, rgba(20,184,166,0.1)),
+      inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+}
+
+/* ─── Ontology glow pulse ─── */
+.ontology-glow {
+  animation: ontology-pulse 3.5s ease-in-out infinite;
+}
+@keyframes ontology-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 8px var(--glow-color, rgba(20,184,166,0.1)),
+      0 0 20px var(--glow-color, rgba(20,184,166,0.06)),
+      inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  50% {
+    box-shadow:
+      0 0 14px var(--glow-color, rgba(20,184,166,0.2)),
+      0 0 32px var(--glow-color, rgba(20,184,166,0.1)),
+      inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+}
+
+/* AI image placeholder shimmer */
+@keyframes shimmer {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+img[alt^="__ai_placeholder"] {
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* ─── Novel Editor: Drag Handle ───────────────────────────────────────────── */
+
+.drag-handle {
+  position: absolute;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+  border-radius: 0.375rem;
+  background: transparent;
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.drag-handle:hover {
+  background: #f5f5f5;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle svg {
+  width: 14px;
+  height: 14px;
+  color: #a3a3a3;
+}
+
+.drag-handle:hover svg {
+  color: #525252;
+}
+
+/* ─── Novel Editor: Callout Blocks ────────────────────────────────────────── */
+
+div[data-callout] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  margin: 0.75rem 0;
+  border: 1px solid transparent;
+}
+
+div[data-callout]::before {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+div[data-callout="info"] {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+div[data-callout="info"]::before { content: '💡'; }
+
+div[data-callout="warning"] {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+div[data-callout="warning"]::before { content: '⚠️'; }
+
+div[data-callout="success"] {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+div[data-callout="success"]::before { content: '✅'; }
+
+div[data-callout="error"] {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+div[data-callout="error"]::before { content: '🚨'; }
+
+div[data-callout] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+div[data-callout] p {
+  margin: 0 !important;
+}
+
+/* ─── Novel Editor: Tables ────────────────────────────────────────────────── */
+
+.ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border: 1px solid #e5e5e5;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  min-width: 100px;
+  position: relative;
+}
+
+.ProseMirror th {
+  background: #fafafa;
+  font-weight: 600;
+  color: #262626;
+  font-size: 0.8125rem;
+}
+
+.ProseMirror td {
+  color: #525252;
+}
+
+.ProseMirror tr:hover td {
+  background: #fafafa;
+}
+
+.ProseMirror th p,
+.ProseMirror td p {
+  margin: 0 !important;
+}
+
+.ProseMirror .selectedCell {
+  background: #dbeafe !important;
+}
+
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background: #3b82f6;
+  cursor: col-resize;
+  pointer-events: auto;
+  z-index: 20;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* ─── Novel Editor: Code Blocks ───────────────────────────────────────────── */
+
+.ProseMirror pre {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  margin: 0.75rem 0;
+  border: 1px solid #2d2d2d;
+}
+
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  border-radius: 0;
+}
+
+/* Syntax highlighting — VS Code dark theme */
+.ProseMirror pre .hljs-keyword,
+.ProseMirror pre .hljs-selector-tag { color: #569cd6; }
+.ProseMirror pre .hljs-string,
+.ProseMirror pre .hljs-addition { color: #ce9178; }
+.ProseMirror pre .hljs-comment,
+.ProseMirror pre .hljs-quote { color: #6a9955; font-style: italic; }
+.ProseMirror pre .hljs-number,
+.ProseMirror pre .hljs-literal { color: #b5cea8; }
+.ProseMirror pre .hljs-built_in,
+.ProseMirror pre .hljs-type { color: #4ec9b0; }
+.ProseMirror pre .hljs-function .hljs-title,
+.ProseMirror pre .hljs-title.function_ { color: #dcdcaa; }
+.ProseMirror pre .hljs-attr,
+.ProseMirror pre .hljs-attribute { color: #9cdcfe; }
+.ProseMirror pre .hljs-variable,
+.ProseMirror pre .hljs-template-variable { color: #9cdcfe; }
+.ProseMirror pre .hljs-regexp { color: #d16969; }
+.ProseMirror pre .hljs-tag { color: #569cd6; }
+.ProseMirror pre .hljs-name { color: #4ec9b0; }
+.ProseMirror pre .hljs-selector-class { color: #d7ba7d; }
+.ProseMirror pre .hljs-selector-id { color: #d7ba7d; }
+.ProseMirror pre .hljs-meta { color: #c586c0; }
+.ProseMirror pre .hljs-operator { color: #d4d4d4; }
+.ProseMirror pre .hljs-punctuation { color: #d4d4d4; }
+.ProseMirror pre .hljs-deletion { color: #ce9178; background: rgba(206, 145, 120, 0.1); }
+
+/* ─── Novel Editor: Prose Enhancements ────────────────────────────────────── */
+
+.ProseMirror {
+  outline: none;
+}
+
+.ProseMirror > * + * {
+  margin-top: 0.5rem;
+}
+
+/* Text alignment */
+.ProseMirror [style*="text-align: center"] { text-align: center; }
+.ProseMirror [style*="text-align: right"] { text-align: right; }
+.ProseMirror [style*="text-align: justify"] { text-align: justify; }
+
+/* Highlight marks */
+.ProseMirror mark {
+  border-radius: 0.15em;
+  padding: 0.1em 0.15em;
+  box-decoration-break: clone;
+}
+
+
+/* ─── Novel Editor: Drag Handle ───────────────────────────────────────────── */
+
+.drag-handle {
+  position: absolute;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+  border-radius: 0.375rem;
+  background: transparent;
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.drag-handle:hover {
+  background: #f5f5f5;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.drag-handle svg {
+  width: 14px;
+  height: 14px;
+  color: #a3a3a3;
+}
+
+.drag-handle:hover svg {
+  color: #525252;
+}
+
+/* ─── Novel Editor: Callout Blocks ────────────────────────────────────────── */
+
+div[data-callout] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-radius: 0.75rem;
+  margin: 0.75rem 0;
+  border: 1px solid transparent;
+}
+
+div[data-callout]::before {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+
+div[data-callout="info"] {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+div[data-callout="info"]::before { content: '💡'; }
+
+div[data-callout="warning"] {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+div[data-callout="warning"]::before { content: '⚠️'; }
+
+div[data-callout="success"] {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+div[data-callout="success"]::before { content: '✅'; }
+
+div[data-callout="error"] {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+div[data-callout="error"]::before { content: '🚨'; }
+
+div[data-callout] > div {
+  flex: 1;
+  min-width: 0;
+}
+
+div[data-callout] p {
+  margin: 0 !important;
+}
+
+/* ─── Novel Editor: Tables ────────────────────────────────────────────────── */
+
+.ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border: 1px solid #e5e5e5;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  min-width: 100px;
+  position: relative;
+}
+
+.ProseMirror th {
+  background: #fafafa;
+  font-weight: 600;
+  color: #262626;
+  font-size: 0.8125rem;
+}
+
+.ProseMirror td {
+  color: #525252;
+}
+
+.ProseMirror tr:hover td {
+  background: #fafafa;
+}
+
+.ProseMirror th p,
+.ProseMirror td p {
+  margin: 0 !important;
+}
+
+.ProseMirror .selectedCell {
+  background: #dbeafe !important;
+}
+
+.ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -2px;
+  width: 4px;
+  background: #3b82f6;
+  cursor: col-resize;
+  pointer-events: auto;
+  z-index: 20;
+}
+
+.ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+/* ─── Novel Editor: Code Blocks ───────────────────────────────────────────── */
+
+.ProseMirror pre {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  margin: 0.75rem 0;
+  border: 1px solid #2d2d2d;
+}
+
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  border-radius: 0;
+}
+
+/* Syntax highlighting — VS Code dark theme */
+.ProseMirror pre .hljs-keyword,
+.ProseMirror pre .hljs-selector-tag { color: #569cd6; }
+.ProseMirror pre .hljs-string,
+.ProseMirror pre .hljs-addition { color: #ce9178; }
+.ProseMirror pre .hljs-comment,
+.ProseMirror pre .hljs-quote { color: #6a9955; font-style: italic; }
+.ProseMirror pre .hljs-number,
+.ProseMirror pre .hljs-literal { color: #b5cea8; }
+.ProseMirror pre .hljs-built_in,
+.ProseMirror pre .hljs-type { color: #4ec9b0; }
+.ProseMirror pre .hljs-function .hljs-title,
+.ProseMirror pre .hljs-title.function_ { color: #dcdcaa; }
+.ProseMirror pre .hljs-attr,
+.ProseMirror pre .hljs-attribute { color: #9cdcfe; }
+.ProseMirror pre .hljs-variable,
+.ProseMirror pre .hljs-template-variable { color: #9cdcfe; }
+.ProseMirror pre .hljs-regexp { color: #d16969; }
+.ProseMirror pre .hljs-tag { color: #569cd6; }
+.ProseMirror pre .hljs-name { color: #4ec9b0; }
+.ProseMirror pre .hljs-selector-class { color: #d7ba7d; }
+.ProseMirror pre .hljs-selector-id { color: #d7ba7d; }
+.ProseMirror pre .hljs-meta { color: #c586c0; }
+.ProseMirror pre .hljs-operator { color: #d4d4d4; }
+.ProseMirror pre .hljs-punctuation { color: #d4d4d4; }
+.ProseMirror pre .hljs-deletion { color: #ce9178; background: rgba(206, 145, 120, 0.1); }
+
+/* ─── Novel Editor: Prose Enhancements ────────────────────────────────────── */
+
+.ProseMirror {
+  outline: none;
+}
+
+.ProseMirror > * + * {
+  margin-top: 0.5rem;
+}
+
+/* Text alignment */
+.ProseMirror [style*="text-align: center"] { text-align: center; }
+.ProseMirror [style*="text-align: right"] { text-align: right; }
+.ProseMirror [style*="text-align: justify"] { text-align: justify; }
+
+/* Highlight marks */
+.ProseMirror mark {
+  border-radius: 0.15em;
+  padding: 0.1em 0.15em;
+  box-decoration-break: clone;
+}
+

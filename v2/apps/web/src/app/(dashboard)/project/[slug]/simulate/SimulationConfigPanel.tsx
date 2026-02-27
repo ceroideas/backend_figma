@@ -4,11 +4,10 @@ import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BarChart3, Check, AlertTriangle, ClipboardPaste, Dices } from "lucide-react";
+import { BarChart3, Check, AlertTriangle } from "lucide-react";
 import { NodeSelector, type NodeOption } from "@/components/shared/node-selector";
 import type { SamplingMethod, AutoStopConfig } from "@ztris/shared";
 import { nearestPositiveDefinite, cholesky } from "@ztris/shared";
-import { toast } from "sonner";
 
 interface StrategyProfileSummary {
   id: string;
@@ -412,7 +411,6 @@ function CorrelationMatrixEditor({
   onCorrelationMatrixChange: (matrix: number[][] | null) => void;
 }) {
   const [validationStatus, setValidationStatus] = useState<"valid" | "invalid" | null>(null);
-  const [pasteLoading, setPasteLoading] = useState(false);
 
   const activeNodes = constantNodes.filter((n) => activeNodeIds.has(n.id));
   const k = activeNodes.length;
@@ -451,50 +449,6 @@ function CorrelationMatrixEditor({
     onCorrelationMatrixChange(fixed);
     setValidationStatus("valid");
   }, [matrix, onCorrelationMatrixChange]);
-
-  const handlePasteFromObserved = useCallback(async () => {
-    setPasteLoading(true);
-    try {
-      const text = await navigator.clipboard.readText();
-      const parsed = JSON.parse(text);
-
-      if (
-        !parsed ||
-        !Array.isArray(parsed.nodeIds) ||
-        !Array.isArray(parsed.matrix) ||
-        parsed.matrix.length !== parsed.nodeIds.length
-      ) {
-        toast.error("Invalid clipboard data: expected { nodeIds, matrix }");
-        return;
-      }
-
-      const pastedNames: string[] = parsed.nodeIds;
-      const pastedMatrix: number[][] = parsed.matrix;
-
-      // Map pasted matrix onto active node order
-      const activeNodeNames = activeNodes.map((n) => n.name);
-      const newMatrix = createIdentityMatrix(k);
-
-      for (let i = 0; i < k; i++) {
-        const pi = pastedNames.indexOf(activeNodeNames[i]);
-        if (pi === -1) continue;
-        for (let j = 0; j < k; j++) {
-          if (i === j) continue;
-          const pj = pastedNames.indexOf(activeNodeNames[j]);
-          if (pj === -1) continue;
-          newMatrix[i][j] = pastedMatrix[pi]?.[pj] ?? 0;
-        }
-      }
-
-      onCorrelationMatrixChange(newMatrix);
-      setValidationStatus(null);
-      toast.success("Loaded correlation matrix from clipboard");
-    } catch (err) {
-      toast.error("Failed to paste: " + (err instanceof Error ? err.message : "check clipboard"));
-    } finally {
-      setPasteLoading(false);
-    }
-  }, [activeNodes, k, onCorrelationMatrixChange]);
 
   if (k < 2) {
     return (
@@ -553,20 +507,12 @@ function CorrelationMatrixEditor({
           </tbody>
         </table>
       </div>
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-2">
         <button
           onClick={handleValidate}
           className="text-xs px-2.5 py-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors"
         >
           Validate
-        </button>
-        <button
-          onClick={handlePasteFromObserved}
-          disabled={pasteLoading}
-          className="flex items-center gap-1 text-xs px-2.5 py-1 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors disabled:opacity-50"
-        >
-          <ClipboardPaste className="h-3 w-3" />
-          {pasteLoading ? "Pasting..." : "Paste from observed"}
         </button>
         {validationStatus === "valid" && (
           <span className="flex items-center gap-1 text-xs text-green-600">

@@ -44,7 +44,7 @@ interface StrategyProfileDialogProps {
   }) => void;
   isPending?: boolean;
   aiCover?: {
-    strategyProfileId: string;
+    strategyProfileId: number;
     projectName: string;
   };
 }

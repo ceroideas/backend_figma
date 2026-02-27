@@ -4,10 +4,11 @@ import path from "path";
 const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: ["@ztris/db", "@ztris/trpc", "@ztris/shared"],
-  serverExternalPackages: ["@prisma/client", "bullmq"],
-  webpack(config) {
-    config.resolve.alias["@core"] = path.resolve(__dirname, "src/visx/core");
-    return config;
+  serverExternalPackages: ["@prisma/client", "bullmq", "bcryptjs", "nodemailer"],
+  turbopack: {
+    resolveAlias: {
+      "@core": path.resolve(__dirname, "src/visx/core"),
+    },
   },
   async headers() {
     return [

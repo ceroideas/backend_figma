@@ -2,8 +2,8 @@
  * Weibull distribution sampling.
  * Formula: λ * (-ln(1-U))^(1/k)
  */
-export function weibullSample(k: number, lambda: number): number {
-  const u = Math.random();
+export function weibullSample(k: number, lambda: number, rng: () => number = Math.random): number {
+  const u = rng();
   return lambda * Math.pow(-Math.log(1 - u), 1 / k);
 }
 

@@ -26,6 +26,10 @@ function simulationChart(samples: number[]): number[] {
 }
 
 export const simulationRouter = router({
+  /**
+   *       ->select('id', 'project_id', 'name', 'description', 'steps', 'color', 'nodes', 'simulation')
+   *       ->get();
+   */
   list: protectedProcedure
     .input(z.object({ projectId: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
@@ -58,6 +62,10 @@ export const simulationRouter = router({
       });
     }),
 
+  /**
+   *       ->select('id','project_id','name','description','steps','color','nodes','simulation','operation_data')
+   *       ->first()->makeHidden(['samples']);
+   */
   getById: protectedProcedure
     .input(z.object({ id: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
@@ -76,6 +84,8 @@ export const simulationRouter = router({
       return result;
     }),
 
+  /**
+   */
   getBySlug: protectedProcedure
     .input(z.object({ slug: z.string() }))
     .query(async ({ ctx, input }) => {
@@ -95,7 +105,10 @@ export const simulationRouter = router({
     }),
 
   /**
-   * Create simulation — includes chartImage and operationData in single write.
+   * 1. Create simulation with all fields (project_id, name, description, steps, color, nodes, samples, csvData)
+   * 2. Handle base64 chart image: decode, save to /simulations/simulation-{id}.jpg
+   * 3. Save image filename to simulation.simulation field
+   * The server just stores the data.
    */
   create: protectedProcedure
     .input(runSimulationSchema)
@@ -142,7 +155,9 @@ export const simulationRouter = router({
     }),
 
   /**
-   * Update simulation — recomputes operationData from samples.
+   * 1. Update fields (name, description, steps, color, nodes, samples, csvData)
+   * 2. Compute operation_data (percentiles) from samples: $this->simulationChart($r->samples ?: $s->samples)
+   * 3. Handle base64 chart image if provided
    */
   update: protectedProcedure
     .input(updateSimulationSchema)
@@ -161,6 +176,7 @@ export const simulationRouter = router({
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
+      // $s->operation_data = $this->simulationChart($r->samples ? $r->samples : $s->samples);
       const samplesToUse = data.samples ?? (existing.samples as number[] | null) ?? [];
       const operationData = simulationChart(samplesToUse);
 
@@ -188,6 +204,8 @@ export const simulationRouter = router({
       });
     }),
 
+  /**
+   */
   delete: protectedProcedure
     .input(z.object({ id: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {

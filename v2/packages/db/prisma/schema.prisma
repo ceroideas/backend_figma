@@ -7,138 +7,54 @@ generator client {
   provider = "prisma-client-js"
 }
 
-model User {
-  id                    Int        @id @default(autoincrement())
-  name                  String
-  email                 String     @unique
-  emailVerifiedAt       DateTime?  @map("email_verified_at")
-  emailVerificationCode String?    @map("email_verification_code")
-  password              String
-  isAdmin               Boolean    @default(false) @map("is_admin")
-  isEnabled             Boolean    @default(true) @map("is_enabled")
-  phone                 String?
-  lastLoginAt           DateTime?  @map("last_login_at")
-  projects              Project[]
-  logins                UserLogin[]
-  createdAt             DateTime   @default(now()) @map("created_at")
-  updatedAt             DateTime   @updatedAt @map("updated_at")
-
-  @@map("users")
-}
-
-model UserLogin {
-  id        Int      @id @default(autoincrement())
-  userId    Int      @map("user_id")
-  loginTime DateTime @default(now()) @map("login_time")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([userId, loginTime])
-  @@map("user_logins")
-}
-
-model Project {
-  id                      Int          @id @default(autoincrement())
-  userId                  Int          @map("user_id")
-  name                    String
-  yearFrom                Int          @map("year_from")
-  yearTo                  Int          @map("year_to")
-  sceneryNames            Json         @default("[]") @map("scenery_names")
-  status                  Int          @default(1)
-  position                Json?
-  zoom                    Float?       @default(1.0)
-  defaultYear             Int?         @map("default_year")
-  lineColor               String?      @map("line_color")
-  defaultGrowth           Int?         @map("default_growth")
-  defaultGrowthPercentage Float?       @map("default_growth_percentage")
-  thumb                   String?
-  user                    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  nodes                   Node[]
-  simulations             Simulation[]
-  createdAt               DateTime     @default(now()) @map("created_at")
-  updatedAt               DateTime     @updatedAt @map("updated_at")
-
-  @@index([userId])
-  @@index([createdAt])
-  @@map("projects")
-}
+// ─── Enums ───────────────────────────────────────────────
 
 enum NodeType {
   CONSTANT
   VARIABLE
 }
 
-model Node {
-  id                      Int       @id @default(autoincrement())
-  projectId               Int       @map("project_id")
-  parentNodeId            Int?      @map("parent_node_id")
-  tier                    Int
-  name                    String
-  description             String?
-  type                    NodeType  @default(CONSTANT)
-  distributionShape       Json?     @map("distribution_shape")
-  unit                    String?
-  formula                 Json?
-  newFormula              Json?     @map("new_formula")
-  hiddenTable             Boolean   @default(false) @map("hidden_table")
-  hiddenNode              Boolean   @default(false) @map("hidden_node")
-  status                  Int       @default(1)
-  defaultYear             Int?      @map("default_year")
-  lineColor               String?   @map("line_color")
-  defaultGrowth           Int?      @map("default_growth")
-  defaultGrowthPercentage Float?    @map("default_growth_percentage")
-  project                 Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  parentNode              Node?     @relation("NodeHierarchy", fields: [parentNodeId], references: [id], onDelete: SetNull)
-  childNodes              Node[]    @relation("NodeHierarchy")
-  sceneries               Scenery[]
-  createdAt               DateTime  @default(now()) @map("created_at")
-  updatedAt               DateTime  @updatedAt @map("updated_at")
-
-  @@index([projectId])
-  @@index([parentNodeId])
-  @@index([projectId, tier])
-  @@map("nodes")
+enum ProjectRole {
+  BUILDER
+  VALIDATOR
+  VIEWER
 }
 
-model Scenery {
-  id           Int      @id @default(autoincrement())
-  nodeId       Int      @map("node_id")
-  name         String
-  years        Json     @default("{}")
-  dynamicYears Json?    @map("dynamic_years")
-  status       Int      @default(1)
-  node         Node     @relation(fields: [nodeId], references: [id], onDelete: Cascade)
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
+// ─── Auth ────────────────────────────────────────────────
 
-  @@unique([nodeId, name])
-  @@index([nodeId])
-  @@map("sceneries")
+model User {
+  id                    String           @id @default(uuid())
+  name                  String
+  email                 String           @unique
+  emailVerifiedAt       DateTime?        @map("email_verified_at")
+  emailVerificationCode String?          @map("email_verification_code")
+  password              String
+  isAdmin               Boolean          @default(false) @map("is_admin")
+  isEnabled             Boolean          @default(true) @map("is_enabled")
+  phone                 String?
+  avatar                String?
+  lastLoginAt           DateTime?        @map("last_login_at")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+
+  projects              Project[]
+  logins                UserLogin[]
+  changeLogs            ChangeLog[]
+  chatThreads           ChatThread[]
+  projectMembers        ProjectMember[]
+
+  @@map("users")
 }
 
-model Simulation {
-  id            Int      @id @default(autoincrement())
-  projectId     Int      @map("project_id")
-  name          String?
-  description   String?
-  steps         Int?
-  color         String?
-  nodes         Json?
-  samples       Json?
-  chartImage    String?  @map("chart_image")
-  csvData       Json?    @map("csv_data")
-  operationData Json?    @map("operation_data")
-  executionTime Float?   @map("execution_time")
-  progress      Int      @default(0)
-  status        String   @default("idle")
-  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+model UserLogin {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  loginTime DateTime @default(now()) @map("login_time")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([projectId])
-  @@index([projectId, status])
-  @@index([createdAt])
-  @@map("simulations")
+  @@index([userId])
+  @@index([userId, loginTime])
+  @@map("user_logins")
 }
 
 model PasswordResetToken {
@@ -148,4 +64,284 @@ model PasswordResetToken {
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("password_reset_tokens")
+}
+
+// ─── Projects ────────────────────────────────────────────
+
+model Project {
+  id                      String            @id @default(uuid())
+  slug                    String            @unique
+  userId                  String            @map("user_id")
+  name                    String
+  yearFrom                Int               @map("year_from")
+  yearTo                  Int               @map("year_to")
+  sceneryNames            Json              @default("[]") @map("scenery_names")
+  status                  Int               @default(1)
+  position                Json?
+  zoom                    Float?            @default(1.0)
+  defaultYear             Int?              @map("default_year")
+  lineColor               String?           @map("line_color")
+  defaultGrowth           Int?              @map("default_growth")
+  defaultGrowthPercentage Float?            @map("default_growth_percentage")
+  thumb                   String?
+  description             String?
+  coverPrompt             String?           @map("cover_prompt")
+  coverStyle              String?           @map("cover_style")
+  nodeColorVariable       String?           @map("node_color_variable")
+  nodeColorMain           String?           @map("node_color_main")
+  nodeColorConstant       String?           @map("node_color_constant")
+  createdAt               DateTime          @default(now()) @map("created_at")
+  updatedAt               DateTime          @updatedAt @map("updated_at")
+
+  user                    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nodes                   Node[]
+  simulations             Simulation[]
+  changeLogs              ChangeLog[]
+  subsystems              NodeGroup[]
+  projectMembers          ProjectMember[]
+  strategyProfiles        StrategyProfile[]
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String      @id @default(uuid())
+  projectId String      @map("project_id")
+  userId    String      @map("user_id")
+  role      ProjectRole @default(VIEWER)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id])
+
+  @@unique([projectId, userId])
+  @@index([projectId])
+  @@index([userId])
+  @@map("project_members")
+}
+
+// ─── Nodes ───────────────────────────────────────────────
+
+model Node {
+  id                      String             @id @default(uuid())
+  projectId               String             @map("project_id")
+  parentNodeId            String?            @map("parent_node_id")
+  groupId                 String?            @map("group_id")
+  tier                    Int
+  name                    String
+  description             String?
+  type                    NodeType           @default(CONSTANT)
+  distributionShape       Json?              @map("distribution_shape")
+  unit                    String?
+  formula                 Json?
+  newFormula              Json?              @map("new_formula")
+  hiddenTable             Boolean            @default(false) @map("hidden_table")
+  hiddenNode              Boolean            @default(false) @map("hidden_node")
+  status                  Int                @default(1)
+  defaultYear             Int?               @map("default_year")
+  lineColor               String?            @map("line_color")
+  defaultGrowth           Int?               @map("default_growth")
+  defaultGrowthPercentage Float?             @map("default_growth_percentage")
+  displayFormat           String?            @map("display_format")
+  role                    String?            @map("node_role")
+  assumptionSource        String?            @map("assumption_source")
+  assumptionOwner         String?            @map("assumption_owner")
+  assumptionNotes         String?            @map("assumption_notes")
+  constraintMin           Float?             @map("constraint_min")
+  constraintMax           Float?             @map("constraint_max")
+  fitMethod               String?            @map("fit_method")
+  lastValidatedAt         DateTime?          @map("last_validated_at")
+  splits                  Json?              @map("node_splits")
+  createdAt               DateTime           @default(now()) @map("created_at")
+  updatedAt               DateTime           @updatedAt @map("updated_at")
+
+  project                 Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parentNode              Node?              @relation("NodeHierarchy", fields: [parentNodeId], references: [id])
+  childNodes              Node[]             @relation("NodeHierarchy")
+  subsystem               NodeGroup?         @relation("NodesToGroup", fields: [groupId], references: [id])
+  coreOfGroup             NodeGroup?         @relation("CoreNodeOfGroup")
+  sceneries               Scenery[]
+  strategyOverrides       StrategyOverride[]
+
+  @@index([projectId])
+  @@index([parentNodeId])
+  @@index([projectId, tier])
+  @@index([groupId])
+  @@map("nodes")
+}
+
+model NodeGroup {
+  id          String   @id @default(uuid())
+  projectId   String   @map("project_id")
+  name        String
+  color       String
+  sortOrder   Int      @default(0) @map("sort_order")
+  description String?
+  behavior    String?
+  coreNodeId  String?  @unique @map("core_node_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  coreNode    Node?    @relation("CoreNodeOfGroup", fields: [coreNodeId], references: [id])
+  nodes       Node[]   @relation("NodesToGroup")
+
+  @@index([projectId])
+  @@map("node_groups")
+}
+
+// ─── Sceneries ───────────────────────────────────────────
+
+model Scenery {
+  id           String   @id @default(uuid())
+  nodeId       String   @map("node_id")
+  name         String
+  years        Json     @default("{}")
+  dynamicYears Json?    @map("dynamic_years")
+  status       Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  node         Node     @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@unique([nodeId, name])
+  @@index([nodeId])
+  @@map("sceneries")
+}
+
+// ─── Simulations ─────────────────────────────────────────
+
+model Simulation {
+  id                String           @id @default(uuid())
+  slug              String           @unique
+  projectId         String           @map("project_id")
+  name              String?
+  description       String?
+  steps             Int?
+  color             String?
+  nodes             Json?
+  samples           Json?
+  chartImage        String?          @map("chart_image")
+  csvData           Json?            @map("csv_data")
+  operationData     Json?            @map("operation_data")
+  executionTime     Float?           @map("execution_time")
+  sceneryName       String?          @map("scenery_name")
+  year              String?
+  modelSnapshot     Json?            @map("model_snapshot")
+  progress          Int              @default(0)
+  status            String           @default("idle")
+  strategyProfileId String?          @map("strategy_profile_id")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  project           Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  strategyProfile   StrategyProfile? @relation(fields: [strategyProfileId], references: [id])
+
+  @@index([projectId])
+  @@index([projectId, status])
+  @@index([createdAt])
+  @@index([strategyProfileId])
+  @@map("simulations")
+}
+
+// ─── Strategy ────────────────────────────────────────────
+
+model StrategyProfile {
+  id          String             @id @default(uuid())
+  projectId   String             @map("project_id")
+  name        String
+  description String?
+  narrative   String?
+  coverImage  String?            @map("cover_image")
+  color       String?
+  icon        String?
+  sortOrder   Int                @default(0) @map("sort_order")
+  status      Int                @default(1)
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  project     Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  simulations Simulation[]
+  overrides   StrategyOverride[]
+
+  @@index([projectId])
+  @@map("strategy_profiles")
+}
+
+model StrategyOverride {
+  id                String          @id @default(uuid())
+  strategyProfileId String          @map("strategy_profile_id")
+  nodeId            String          @map("node_id")
+  changeType        String          @map("change_type")
+  changeValue       Float           @map("change_value")
+  years             Json?
+  rationale         String?
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+
+  strategyProfile   StrategyProfile @relation(fields: [strategyProfileId], references: [id], onDelete: Cascade)
+  node              Node            @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+
+  @@unique([strategyProfileId, nodeId])
+  @@index([nodeId])
+  @@index([strategyProfileId])
+  @@map("strategy_overrides")
+}
+
+// ─── Change Log ──────────────────────────────────────────
+
+model ChangeLog {
+  id         String   @id @default(uuid())
+  projectId  String   @map("project_id")
+  userId     String   @map("user_id")
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  action     String
+  field      String?
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  comment    String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([projectId, createdAt])
+  @@map("change_logs")
+}
+
+// ─── Chat ────────────────────────────────────────────────
+
+model ChatThread {
+  id        String        @id @default(uuid())
+  userId    String        @map("user_id")
+  projectId String?       @map("project_id")
+  title     String        @default("New conversation")
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([userId])
+  @@index([userId, updatedAt])
+  @@map("chat_threads")
+}
+
+model ChatMessage {
+  id        String     @id @default(uuid())
+  threadId  String     @map("thread_id")
+  role      String
+  parts     Json
+  seq       Int        @default(0)
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, seq])
+  @@map("chat_messages")
 }

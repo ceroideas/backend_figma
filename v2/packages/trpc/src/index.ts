@@ -6,6 +6,10 @@ import { sceneryRouter } from "./routers/scenery";
 import { formulaRouter } from "./routers/formula";
 import { simulationRouter } from "./routers/simulation";
 import { adminRouter } from "./routers/admin";
+import { subsystemRouter } from "./routers/group";
+import { strategyRouter } from "./routers/strategy";
+import { changelogRouter } from "./routers/changelog";
+import { projectMembersRouter } from "./routers/project-members";
 
 export const appRouter = router({
   auth: authRouter,
@@ -15,6 +19,10 @@ export const appRouter = router({
   formula: formulaRouter,
   simulation: simulationRouter,
   admin: adminRouter,
+  subsystem: subsystemRouter,
+  strategy: strategyRouter,
+  changelog: changelogRouter,
+  projectMembers: projectMembersRouter,
 });
 
 export type AppRouter = typeof appRouter;

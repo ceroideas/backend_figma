@@ -34,13 +34,17 @@ Each package tsconfig overrides `paths: {}` so `tsc` resolves `@ztris/*` via nod
 
 ## Data Model (Prisma)
 
+All models use **UUID primary keys** (`String @id @default(uuid())`).
+
 - **User**: email (unique), bcrypt password, emailVerified, isAdmin, isEnabled
-- **Project**: yearFrom/yearTo, `sceneryNames` (JSON string[]), `position` (JSON), zoom
-- **Node**: type `CONSTANT | VARIABLE`, parentNodeId (tree), `formula` (JSON token array), `newFormula` (JSON CalcItem[]), `distributionShape` (JSON)
+- **Project**: `slug` (unique, human-readable URL identifier), yearFrom/yearTo, `sceneryNames` (JSON string[]), `position` (JSON), zoom
+- **Node**: type `CONSTANT | VARIABLE`, parentNodeId (tree), `formula` (JSON string[] — UUIDs for node refs, single chars for operators), `newFormula` (JSON CalcItem[]), `distributionShape` (JSON)
 - **Scenery**: per-node scenario; `years` (JSON `{year: value}`), `dynamicYears` (JSON)
-- **Simulation**: `samples`, `csvData`, `chartImage`, `operationData` (all JSON), status
+- **Simulation**: `slug` (unique), `samples`, `csvData`, `chartImage`, `operationData` (all JSON), status
 
 **JSON fields** are typed `Json` in Prisma. Cast them with the typed wrappers in `@ztris/shared` (see typed-prisma.ts).
+
+**Slugs**: Projects and simulations have human-readable slugs for URLs (`my-project-a1b2c3d4`). Generated via `generateSlug(name, uuid)` from `@ztris/shared`. Frontend routes use `[slug]` param with `getBySlug` tRPC procedures.
 
 ## Auth
 
@@ -58,9 +62,11 @@ Each package tsconfig overrides `paths: {}` so `tsc` resolves `@ztris/*` via nod
 
 ## Formula System
 
-Formulas are token arrays: `[number | string][]` where strings are node IDs or operators.
+Formulas are `string[]` token arrays where UUIDs are node ID references and single characters are operators (+, -, *, /, (, )). Use `isNodeRef(token)` from `@ztris/shared` to distinguish node refs from operators.
 
-- `buildNodeMap(nodes)` → `Map<number, NodeWithSceneries>`
+**Exception**: `DynamicYearFormulaPart.formula` uses `(number | string)[]` where numbers 1-4 are special constants (node growth %, project growth %, default year value, previous year value).
+
+- `buildNodeMap(nodes)` → `Map<string, NodeWithSceneries>`
 - `resolveFormulaValue(formula, nodeMap, scenery, year)` → number (recursive, handles CONSTANT refs + VARIABLE refs)
 - `computeCalculatedValues(nodes, sceneryNames, yearRange)` → calculated values for all VARIABLE nodes
 - `evaluateExpression(expr: string)` → number (mathjs-based, handles null tokens)
@@ -81,12 +87,14 @@ Monte Carlo via BullMQ worker. Config: `{ projectId, steps, activeNodeIds, scene
 - `VARIABLE`: value computed from `formula` referencing other nodes
 
 ### Pages (App Router)
-All under `app/(dashboard)/project/[id]/`:
+All under `app/(dashboard)/project/[slug]/`:
 - `build/` — React Flow tree + node form dialog + CSV import/export
 - `simulate/` — Run simulations, histogram + percentile table
+- `simulate/[simSlug]/` — Individual simulation detail view
 - `inspect/` — Interaction analysis (multiply/divide decomposition)
 - `waterfall/` — Plotly waterfall chart
 - `scenario/` — Scenery comparison table with editable values
+- `strategy/` — Strategy profiles with overrides
 
 ### Visx Chart Library
 `apps/web/src/visx/` — Ported from Astro/Vite project. Uses `import.meta.glob` (Vite-only), files with this pattern have `@ts-nocheck`. Not part of ztris core business logic.

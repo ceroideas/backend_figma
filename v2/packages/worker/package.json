@@ -6,7 +6,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "dev": "dotenv -e ../../.env -- tsx watch src/index.ts",
+    "dev": "NODE_OPTIONS='--conditions=source' dotenv -e ../../.env -- tsx watch src/index.ts",
     "start": "dotenv -e ../../.env -- node dist/index.js"
   },
   "dependencies": {

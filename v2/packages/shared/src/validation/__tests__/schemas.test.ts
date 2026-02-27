@@ -79,7 +79,7 @@ describe("registerSchema", () => {
 describe("dynamicYears in updateScenerySchema", () => {
   it("accepts null dynamicYears", () => {
     const result = updateScenerySchema.safeParse({
-      id: 1,
+      id: "a1b2c3d4-0000-4000-8000-000000000001",
       dynamicYears: null,
     });
     expect(result.success).toBe(true);
@@ -87,7 +87,7 @@ describe("dynamicYears in updateScenerySchema", () => {
 
   it("accepts dynamicYears with formula parts", () => {
     const result = updateScenerySchema.safeParse({
-      id: 1,
+      id: "a1b2c3d4-0000-4000-8000-000000000001",
       dynamicYears: [
         {
           year: 2025,
@@ -109,7 +109,7 @@ describe("dynamicYears in updateScenerySchema", () => {
 
   it("accepts dynamicYears with empty formula array", () => {
     const result = updateScenerySchema.safeParse({
-      id: 1,
+      id: "a1b2c3d4-0000-4000-8000-000000000001",
       dynamicYears: [{ year: 2025, formula: [] }],
     });
     expect(result.success).toBe(true);
@@ -127,7 +127,7 @@ describe("dynamicYears in updateScenerySchema", () => {
 describe("createNodeSchema thumb validation", () => {
   it("accepts valid CONSTANT node", () => {
     const result = createNodeSchema.safeParse({
-      projectId: 1,
+      projectId: "a1b2c3d4-0000-4000-8000-000000000001",
       tier: 0,
       name: "Revenue",
       type: "CONSTANT",
@@ -137,18 +137,18 @@ describe("createNodeSchema thumb validation", () => {
 
   it("accepts VARIABLE node with formula", () => {
     const result = createNodeSchema.safeParse({
-      projectId: 1,
+      projectId: "a1b2c3d4-0000-4000-8000-000000000001",
       tier: 0,
       name: "Profit",
       type: "VARIABLE",
-      formula: [10, "-", 20],
+      formula: ["a1b2c3d4-0000-4000-8000-00000000000a", "-", "a1b2c3d4-0000-4000-8000-000000000014"],
     });
     expect(result.success).toBe(true);
   });
 
   it("rejects node without name", () => {
     const result = createNodeSchema.safeParse({
-      projectId: 1,
+      projectId: "a1b2c3d4-0000-4000-8000-000000000001",
       tier: 0,
       name: "",
       type: "CONSTANT",

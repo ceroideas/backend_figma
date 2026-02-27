@@ -2,8 +2,8 @@
  * Uniform distribution sampling.
  * Generates value in range [min, max].
  */
-export function uniformSample(min: number, max: number): number {
-  return min + Math.random() * (max - min);
+export function uniformSample(min: number, max: number, rng: () => number = Math.random): number {
+  return min + rng() * (max - min);
 }
 
 /**

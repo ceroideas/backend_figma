@@ -7,6 +7,9 @@ import {
   sendResetCodeSchema,
   checkResetCodeSchema,
   resetPasswordSchema,
+  updateProfileSchema,
+  changePasswordSchema,
+  inviteUserSchema,
   createLogger,
 } from "@ztris/shared";
 import { hash, compare } from "bcryptjs";
@@ -324,8 +327,94 @@ export const authRouter = router({
       email: ctx.user.email,
       isAdmin: ctx.user.isAdmin,
       phone: ctx.user.phone,
+      avatar: ctx.user.avatar,
       emailVerified: !!ctx.user.emailVerifiedAt,
       createdAt: ctx.user.createdAt,
     };
   }),
+
+  updateProfile: protectedProcedure
+    .input(updateProfileSchema)
+    .mutation(async ({ ctx, input }) => {
+      const data: { name: string; phone: string | null; avatar?: string | null } = {
+        name: input.name,
+        phone: input.phone ?? null,
+      };
+      if (input.avatar !== undefined) {
+        data.avatar = input.avatar;
+      }
+      await ctx.prisma.user.update({
+        where: { id: ctx.user.id },
+        data,
+      });
+      return { status: "success" };
+    }),
+
+  changePassword: protectedProcedure
+    .input(changePasswordSchema)
+    .mutation(async ({ ctx, input }) => {
+      const valid = await compare(input.currentPassword, ctx.user.password);
+      if (!valid) {
+        throw new TRPCError({
+          code: "UNAUTHORIZED",
+          message: "Current password is incorrect",
+        });
+      }
+      const hashedPassword = await hash(input.newPassword, 12);
+      await ctx.prisma.user.update({
+        where: { id: ctx.user.id },
+        data: { password: hashedPassword },
+      });
+      return { status: "success" };
+    }),
+
+  inviteUser: protectedProcedure
+    .input(inviteUserSchema)
+    .mutation(async ({ ctx, input }) => {
+      const existing = await ctx.prisma.user.findUnique({
+        where: { email: input.email },
+      });
+      if (existing) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "A user with this email already exists",
+        });
+      }
+
+      // Generate a random temporary password
+      const tempPassword = randomBytes(12).toString("base64url");
+      const hashedPassword = await hash(tempPassword, 12);
+
+      const isDev = process.env.NODE_ENV === "development";
+
+      await ctx.prisma.user.create({
+        data: {
+          name: input.name,
+          email: input.email,
+          password: hashedPassword,
+          emailVerifiedAt: isDev ? new Date() : null,
+        },
+      });
+
+      // In production, send a password reset email so the invitee can set their password
+      if (!isDev) {
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days for invite
+        await ctx.prisma.passwordResetToken.upsert({
+          where: { email: input.email },
+          update: { token: code, createdAt: new Date(), expiresAt },
+          create: { email: input.email, token: code, expiresAt },
+        });
+        await sendPasswordResetEmail(input.email, code).catch((err) =>
+          log.error("Failed to send invite email", err)
+        );
+      }
+
+      return {
+        status: "success",
+        message: isDev
+          ? `User created. Temporary password: ${tempPassword}`
+          : "Invitation sent. The user will receive an email to set their password.",
+      };
+    }),
 });

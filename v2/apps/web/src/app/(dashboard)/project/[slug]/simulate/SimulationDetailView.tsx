@@ -4,7 +4,7 @@ import { useMemo, useEffect, useRef, useCallback, useState } from "react";
 import { ParentSize } from "@visx/responsive";
 import { XlChart } from "@/visx/core/prebuilt";
 import { trpc } from "@/lib/trpc-client";
-import { computeRiskMetrics, type NodeFormatMap, type NodeDisplayFormat } from "@ztris/shared";
+import { computeRiskMetrics } from "@ztris/shared";
 import { motion } from "framer-motion";
 import { fadeUp, staggerContainer, staggerItem, detailCascade, detailCascadeContainer } from "@/lib/motion";
 import { TrendingUp, Activity, BarChart3, Table2, Info } from "lucide-react";
@@ -144,26 +144,6 @@ export function SimulationDetailView({
     const snap = simulation?.modelSnapshot as any;
     return snap?.sampling?.method ?? snap?.samplingMethod ?? "mc";
   }, [simulation]);
-
-  // Node display format map: node name → format
-  const nodeFormatMap = useMemo<NodeFormatMap>(() => {
-    if (!project?.nodes) return {};
-    const map: NodeFormatMap = {};
-    (project.nodes as any[]).forEach((n: any) => {
-      map[n.name] = (n.displayFormat as NodeDisplayFormat) ?? null;
-    });
-    return map;
-  }, [project]);
-
-  // Node unit map: node name → unit string (for fallback inference)
-  const nodeUnitMap = useMemo<Record<string, string | null>>(() => {
-    if (!project?.nodes) return {};
-    const map: Record<string, string | null> = {};
-    (project.nodes as any[]).forEach((n: any) => {
-      map[n.name] = n.unit ?? null;
-    });
-    return map;
-  }, [project]);
 
   // Risk metrics
   const riskMetrics = useMemo(() => {
@@ -409,8 +389,6 @@ export function SimulationDetailView({
             selectedColor={color}
             activeNodeNames={sampledNodeNames.length > 0 ? sampledNodeNames : activeNodeNames}
             samplingMethod={samplingMethod}
-            nodeFormatMap={nodeFormatMap}
-            nodeUnitMap={nodeUnitMap}
           />
         </motion.div>
       )}

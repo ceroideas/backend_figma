@@ -13,7 +13,7 @@ const TOKEN_NAME = "ztris-token";
 const TOKEN_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 export interface SessionPayload {
-  userId: number;
+  userId: string;
   email: string;
   isAdmin: boolean;
 }
@@ -45,14 +45,17 @@ export async function getSession(): Promise<User | null> {
   if (!token) return null;
 
   const payload = await verifyToken(token);
-  if (!payload) return null;
+  if (!payload || typeof payload.userId !== "string") return null;
 
-  const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
-  });
-
-  if (!user || !user.isEnabled) return null;
-  return user;
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: payload.userId },
+    });
+    if (!user || !user.isEnabled) return null;
+    return user;
+  } catch {
+    return null;
+  }
 }
 
 export async function setSessionCookie(token: string) {

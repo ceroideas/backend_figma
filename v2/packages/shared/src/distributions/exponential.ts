@@ -2,8 +2,8 @@
  * Exponential distribution sampling.
  * Inverse transform: -rate * ln(1 - U)
  */
-export function exponentialSample(rate: number): number {
-  return -rate * Math.log(1 - Math.random());
+export function exponentialSample(rate: number, rng: () => number = Math.random): number {
+  return -rate * Math.log(1 - rng());
 }
 
 export function exponentialHistogram(

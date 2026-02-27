@@ -7,8 +7,6 @@ import { ztris } from "@/lib/ztris-palette";
 import { motion, AnimatePresence } from "framer-motion";
 import { fadeUp } from "@/lib/motion";
 import { ScatterPlot } from "./ScatterPlot";
-import { Copy } from "lucide-react";
-import { toast } from "sonner";
 
 interface DependencyMapTabProps {
   csvData: CsvDataRow[];
@@ -104,19 +102,6 @@ export function DependencyMapTab({ csvData, nodeNames, color }: DependencyMapTab
     );
   }, []);
 
-  const handleCopyAsTarget = useCallback(async () => {
-    try {
-      const payload = {
-        nodeIds: corrMatrix.nodeNames,
-        matrix: corrMatrix.matrix,
-      };
-      await navigator.clipboard.writeText(JSON.stringify(payload));
-      toast.success("Copied correlation matrix to clipboard");
-    } catch {
-      toast.error("Failed to copy to clipboard");
-    }
-  }, [corrMatrix]);
-
   if (n === 0) {
     return (
       <div className="flex items-center justify-center h-40 text-sm text-neutral-400">
@@ -132,29 +117,20 @@ export function DependencyMapTab({ csvData, nodeNames, color }: DependencyMapTab
         <p className="text-xs text-neutral-500">
           Observed correlations between input nodes from this simulation run.
         </p>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleCopyAsTarget}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium text-neutral-500 hover:text-neutral-700 bg-white border border-neutral-200/60 rounded-lg hover:bg-neutral-50 transition-colors"
-          >
-            <Copy className="h-3 w-3" />
-            Copy as target matrix
-          </button>
-          <div className="flex rounded-lg border border-neutral-200/60 overflow-hidden">
-            {(["spearman", "pearson"] as Method[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMethod(m)}
-                className={`px-3 py-1.5 text-[11px] font-medium transition-colors ${
-                  method === m
-                    ? "bg-neutral-900 text-white"
-                    : "bg-white text-neutral-500 hover:bg-neutral-50"
-                }`}
-              >
-                {m === "spearman" ? "Spearman" : "Pearson"}
-              </button>
-            ))}
-          </div>
+        <div className="flex rounded-lg border border-neutral-200/60 overflow-hidden">
+          {(["spearman", "pearson"] as Method[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => setMethod(m)}
+              className={`px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                method === m
+                  ? "bg-neutral-900 text-white"
+                  : "bg-white text-neutral-500 hover:bg-neutral-50"
+              }`}
+            >
+              {m === "spearman" ? "Spearman" : "Pearson"}
+            </button>
+          ))}
         </div>
       </div>
 

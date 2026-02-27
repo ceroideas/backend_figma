@@ -147,7 +147,7 @@ export const nodeRouter = router({
     }),
 
   /**
-   * Uses conditional checks — all use !== undefined to handle falsy values correctly
+   * Uses conditional checks: if ($r->name) $n->name = $r->name;
    */
   update: protectedProcedure
     .input(updateNodeSchema)
@@ -220,6 +220,9 @@ export const nodeRouter = router({
     }),
 
   /**
+   * 1. Delete node and its sceneries
+   * 2. Find orphan nodes (nodes with node_id pointing to non-existent parents)
+   * 3. Recursively delete orphans and their sceneries
    * v2: Prisma ON DELETE CASCADE on parentNodeId handles child cascade
    *     ON DELETE CASCADE on nodeId in sceneries handles scenery cleanup
    */
@@ -238,6 +241,7 @@ export const nodeRouter = router({
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
+      // Delete node (Prisma cascade handles children + sceneries)
       await ctx.prisma.node.delete({ where: { id: input.id } });
       return { success: true };
     }),
@@ -245,7 +249,7 @@ export const nodeRouter = router({
   /**
    * 1. Update node unite
    * 2. For each scenery: count non-zero years
-   * 3. If all years are zero, fill all years with new unite value
+   * 3. If all years are zero (contador == 0), fill all years with new unite value
    */
   saveUnit: protectedProcedure
     .input(z.object({ id: z.string().uuid(), unit: z.string().nullable() }))

@@ -169,7 +169,7 @@ export const adminRouter = router({
         select: { loginTime: true, userId: true },
       });
 
-      const dateMap = new Map<string, Set<number>>();
+      const dateMap = new Map<string, Set<string>>();
       for (const login of logins) {
         const dateStr = login.loginTime.toISOString().split("T")[0];
         if (!dateMap.has(dateStr)) dateMap.set(dateStr, new Set());
@@ -246,7 +246,7 @@ export const adminRouter = router({
   /**
    */
   getUser: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       const user = await ctx.prisma.user.findUnique({
         where: { id: input.id },
@@ -295,7 +295,7 @@ export const adminRouter = router({
   /**
    */
   editUser: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       const user = await ctx.prisma.user.findUnique({
         where: { id: input.id },
@@ -322,7 +322,7 @@ export const adminRouter = router({
   updateUser: adminProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: z.string(),
         name: z.string().min(1).max(255),
         email: z.string().email(),
         isAdmin: z.number().int().min(0).max(1).nullable().optional(),
@@ -377,7 +377,7 @@ export const adminRouter = router({
    * v2: Prisma ON DELETE CASCADE handles the full cascade automatically
    */
   deleteUser: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await ctx.prisma.user.delete({ where: { id: input.id } });
       return { success: true };
@@ -407,7 +407,7 @@ export const adminRouter = router({
   /**
    */
   getProject: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       const project = await ctx.prisma.project.findUnique({
         where: { id: input.id },
@@ -460,7 +460,7 @@ export const adminRouter = router({
   /**
    */
   editProject: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       const project = await ctx.prisma.project.findUnique({
         where: { id: input.id },
@@ -506,8 +506,8 @@ export const adminRouter = router({
   updateProject: adminProcedure
     .input(
       z.object({
-        id: z.number().int(),
-        userId: z.number().int(),
+        id: z.string(),
+        userId: z.string(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -541,7 +541,7 @@ export const adminRouter = router({
    * v2: Prisma ON DELETE CASCADE handles the full cascade
    */
   deleteProject: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await ctx.prisma.project.delete({ where: { id: input.id } });
       return { success: true };
@@ -602,7 +602,7 @@ export const adminRouter = router({
   /**
    */
   getSimulation: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       const simulation = await ctx.prisma.simulation.findUnique({
         where: { id: input.id },
@@ -639,7 +639,7 @@ export const adminRouter = router({
   /**
    */
   deleteSimulation: adminProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       await ctx.prisma.simulation.delete({ where: { id: input.id } });
       return { success: true };

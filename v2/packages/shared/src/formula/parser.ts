@@ -1,24 +1,40 @@
 import { evaluateExpression } from "./evaluator";
 import { createLogger } from "../logger";
+import { isNodeRef } from "../slug";
 import type {
   NodeWithSceneries,
   ProjectData,
   CalculatedScenery,
   DynamicYear,
   Formula,
+  FormulaToken,
 } from "./types";
 
 const log = createLogger("shared:formula");
 
-type NodeMap = Map<number, NodeWithSceneries>;
+type NodeMap = Map<string, NodeWithSceneries>;
+
+/** Check if a formula token is a node reference (numeric legacy ID or UUID string). */
+function isNodeToken(token: FormulaToken, nodeMap: NodeMap): boolean {
+  if (typeof token === "number") return true;
+  return isNodeRef(token);
+}
+
+/** Get a node by token from the map — handles both numeric and string IDs. */
+function getNodeByToken(token: FormulaToken, nodeMap: NodeMap): NodeWithSceneries | undefined {
+  const key = String(token);
+  const result = nodeMap.get(key);
+  console.log(`[DBG] getNodeByToken(${token}) key="${key}" found=${!!result} mapKeys=[${[...nodeMap.keys()].join(',')}]`);
+  return result;
+}
 
 /**
  * Build a Map of nodeId → NodeWithSceneries for O(1) lookups.
  */
 export function buildNodeMap(nodes: NodeWithSceneries[]): NodeMap {
-  const map = new Map<number, NodeWithSceneries>();
+  const map = new Map<string, NodeWithSceneries>();
   for (const node of nodes) {
-    map.set(node.id, node);
+    map.set(String(node.id), node);
   }
   return map;
 }
@@ -147,20 +163,21 @@ export function resolveFormulaValue(
   year: string,
   nodeMap: NodeMap,
   project: ProjectData,
-  visited: Set<number> = new Set()
+  visited: Set<string> = new Set()
 ): number | null {
   const parts: string[] = [];
 
   for (const token of formula) {
-    if (typeof token === "number") {
+    if (isNodeToken(token, nodeMap)) {
+      const tokenKey = String(token);
       // Token is a node ID - resolve its value
-      const refNode = nodeMap.get(token);
+      const refNode = getNodeByToken(token, nodeMap);
       if (!refNode) {
         parts.push("0");
         continue;
       }
 
-      if (visited.has(token)) {
+      if (visited.has(tokenKey)) {
         // Circular reference protection
         parts.push("0");
         continue;
@@ -184,7 +201,7 @@ export function resolveFormulaValue(
       } else {
         // Type 2: recursively evaluate its formula
         if (refNode.formula && refNode.formula.length > 0) {
-          visited.add(token);
+          visited.add(tokenKey);
           const val = resolveFormulaValue(
             refNode.formula as Formula,
             sceneryName,
@@ -193,7 +210,7 @@ export function resolveFormulaValue(
             project,
             visited
           );
-          visited.delete(token);
+          visited.delete(tokenKey);
           parts.push(val !== null ? String(val) : "null");
         } else {
           parts.push("null");
@@ -206,7 +223,7 @@ export function resolveFormulaValue(
   }
 
   const expression = parts.join(" ");
-  log.debug("resolveFormulaValue", { formula, sceneryName, year, expression });
+  log.debug("resolveFormulaValue", { formula, sceneryName, year, expression, mapSize: nodeMap.size, mapKeys: [...nodeMap.keys()], parts });
   return evaluateExpression(expression);
 }
 
@@ -259,8 +276,8 @@ export function resolveFormulaDisplay(
 
   return formula
     .map((token) => {
-      if (typeof token === "number") {
-        const node = nodeMap.get(token);
+      if (isNodeToken(token, nodeMap)) {
+        const node = getNodeByToken(token, nodeMap);
         return node ? node.name : `[Node ${token}]`;
       }
       return String(token);

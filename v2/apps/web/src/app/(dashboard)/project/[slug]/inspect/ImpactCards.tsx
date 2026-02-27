@@ -4,10 +4,8 @@ import { useMemo, useState, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { staggerContainer, staggerItem, spring } from "@/lib/motion";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { Check, TrendingUp, TrendingDown, ChevronDown, ChevronRight } from "lucide-react";
 import type { EnrichedImpact, SubsystemInfo } from "@/hooks/use-impact-analysis";
-
-/* ── Types ── */
 
 interface ImpactCardsProps {
   impacts: EnrichedImpact[];
@@ -21,10 +19,11 @@ interface ImpactCardsProps {
   subsystems?: SubsystemInfo[];
 }
 
-/* ── Formatters ── */
-
 const fmt = (v: number) =>
-  v.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  v.toLocaleString("de-DE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
 const fmtCompact = (v: number) => {
   const abs = Math.abs(v);
@@ -39,17 +38,7 @@ const TIER_LABELS: Record<number, string> = {
   3: "Leaf Inputs",
 };
 
-/* ── Default gradient for cards without a subsystem color ── */
-const DEFAULT_COLOR = "#94a3b8";
-
-function cardGradient(color: string) {
-  return `linear-gradient(135deg, ${color} 0%, ${color}cc 100%)`;
-}
-
-/* ═══════════════════════════════════════════════════════════════
-   Glass Teal Hover Popover
-   Dark glassmorphism panel matching the card aesthetic.
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Hover Detail Popover ── */
 
 function HoverPopover({
   item,
@@ -65,111 +54,113 @@ function HoverPopover({
   if (!anchorRect) return null;
 
   const isPositive = item.impact >= 0;
-  const color = item.subsystemColor ?? DEFAULT_COLOR;
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.95, y: 4 }}
+      initial={{ opacity: 0, scale: 0.97, y: 4 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95, y: 4 }}
+      exit={{ opacity: 0, scale: 0.97, y: 4 }}
       transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className="fixed z-[100] pointer-events-none"
       style={{
         top: anchorRect.top - 8,
         left: anchorRect.right + 10,
         transform: "translateY(-100%)",
-        maxWidth: 300,
+        maxWidth: 320,
       }}
     >
-      <div
-        className="rounded-2xl overflow-hidden shadow-xl shadow-black/20 backdrop-blur-xl border border-white/10"
-        style={{ background: `linear-gradient(160deg, ${color}ee, ${color}bb)` }}
-      >
-        <div className="relative">
-          {/* Dark overlay for readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/20 to-black/40 pointer-events-none" />
+      <div className="rounded-xl border border-neutral-200 bg-white shadow-lg px-4 py-3.5 text-left">
+        {/* Name + description */}
+        <p className="text-xs font-bold text-neutral-900 leading-snug">
+          {item.name}
+        </p>
+        {item.description && item.description !== item.name && (
+          <p className="text-[11px] text-neutral-400 mt-0.5 leading-snug">
+            {item.description}
+          </p>
+        )}
 
-          <div className="relative px-4 py-3.5">
-            {/* Name + description */}
-            <p className="text-[12px] font-bold text-white leading-snug drop-shadow-sm">
-              {item.name}
-            </p>
-            {item.description && item.description !== item.name && (
-              <p className="text-[11px] text-white/50 mt-0.5 leading-snug">
-                {item.description}
+        {/* Subsystem badge */}
+        {item.subsystemName && (
+          <div className="flex items-center gap-1.5 mt-2">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: item.subsystemColor ?? "#94a3b8" }}
+            />
+            <span className="text-[10px] font-medium text-neutral-500">
+              {item.subsystemName}
+            </span>
+          </div>
+        )}
+
+        {/* Values row */}
+        <div className="mt-2.5 pt-2.5 border-t border-neutral-100">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider mb-0.5">
+                {labelA ?? "Point A"}
               </p>
-            )}
-
-            {/* Subsystem badge */}
-            {item.subsystemName && (
-              <span className="inline-block text-[9px] font-bold text-white/40 uppercase tracking-widest mt-1.5">
-                {item.subsystemName}
-              </span>
-            )}
-
-            {/* Values */}
-            <div className="mt-3 pt-3 border-t border-white/10">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="text-[9px] font-medium text-white/40 uppercase tracking-wider mb-0.5">
-                    {labelA ?? "Point A"}
-                  </p>
-                  <p className="text-[12px] font-bold tabular-nums text-white/80 font-mono">
-                    {fmt(item.oldValue)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[9px] font-medium text-white/40 uppercase tracking-wider mb-0.5">
-                    {labelB ?? "Point B"}
-                  </p>
-                  <p className="text-[12px] font-bold tabular-nums text-white/80 font-mono">
-                    {fmt(item.newValue)}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Impact */}
-            <div className="mt-3 pt-3 border-t border-white/10">
-              <p className="text-[9px] font-medium text-white/40 uppercase tracking-wider mb-0.5">
-                Impact on Total
+              <p className="text-xs font-semibold tabular-nums text-neutral-700 font-mono">
+                {fmt(item.oldValue)}
               </p>
-              <div className="flex items-baseline gap-2">
-                <span className="text-sm font-bold tabular-nums text-white drop-shadow-sm">
-                  {isPositive ? "+" : ""}
-                  {fmt(item.impact)} €
-                </span>
-                <span className="text-[11px] font-semibold tabular-nums text-white/60">
-                  ({item.percentage >= 0 ? "+" : ""}
-                  {item.percentage.toFixed(1)}%)
-                </span>
-              </div>
             </div>
-
-            {/* Formula */}
-            {item.formulaHuman && (
-              <div className="mt-3 pt-3 border-t border-white/10">
-                <p className="text-[9px] font-medium text-white/40 uppercase tracking-wider mb-0.5">
-                  Formula
-                </p>
-                <p className="text-[11px] font-mono text-white/60 leading-snug break-all">
-                  {item.formulaHuman}
-                </p>
-              </div>
-            )}
+            <div>
+              <p className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider mb-0.5">
+                {labelB ?? "Point B"}
+              </p>
+              <p className="text-xs font-semibold tabular-nums text-neutral-700 font-mono">
+                {fmt(item.newValue)}
+              </p>
+            </div>
           </div>
         </div>
+
+        {/* Impact */}
+        <div className="mt-2.5 pt-2.5 border-t border-neutral-100">
+          <p className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider mb-0.5">
+            Impact on Total
+          </p>
+          <div className="flex items-baseline gap-2">
+            <span
+              className={cn(
+                "text-sm font-bold tabular-nums",
+                isPositive ? "text-emerald-600" : "text-red-600"
+              )}
+            >
+              {isPositive ? "+" : ""}
+              {fmt(item.impact)}
+            </span>
+            <span
+              className={cn(
+                "text-[11px] font-semibold tabular-nums",
+                isPositive ? "text-emerald-500" : "text-red-500"
+              )}
+            >
+              ({item.percentage >= 0 ? "+" : ""}
+              {item.percentage.toFixed(1)}%)
+            </span>
+          </div>
+        </div>
+
+        {/* Formula */}
+        {item.formulaHuman && (
+          <div className="mt-2.5 pt-2.5 border-t border-neutral-100">
+            <p className="text-[10px] font-medium text-neutral-400 uppercase tracking-wider mb-0.5">
+              Formula
+            </p>
+            <p className="text-[11px] font-mono text-neutral-600 leading-snug break-all">
+              {item.formulaHuman}
+            </p>
+          </div>
+        )}
       </div>
     </motion.div>
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   Glass Teal Impact Card
-   Subsystem gradient bg, white text, dark bottom overlay.
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Compact Impact Card ── */
 
-function GlassTealCard({
+function CompactCard({
   item,
   maxAbsImpact,
   selectable,
@@ -187,15 +178,18 @@ function GlassTealCard({
   labelB?: string;
 }) {
   const isPositive = item.impact >= 0;
-  const barWidth = Math.min((Math.abs(item.impact) / maxAbsImpact) * 100, 100);
-  const color = item.subsystemColor ?? DEFAULT_COLOR;
-
+  const barWidth = Math.min(
+    (Math.abs(item.impact) / maxAbsImpact) * 100,
+    100
+  );
   const [hovered, setHovered] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null);
 
   const handleMouseEnter = useCallback(() => {
-    if (cardRef.current) setAnchorRect(cardRef.current.getBoundingClientRect());
+    if (cardRef.current) {
+      setAnchorRect(cardRef.current.getBoundingClientRect());
+    }
     setHovered(true);
   }, []);
 
@@ -212,51 +206,97 @@ function GlassTealCard({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         className={cn(
-          "relative cursor-pointer rounded-2xl overflow-hidden transition-all duration-300",
-          "hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/15",
-          isSelected && "ring-2 ring-white/50 ring-offset-2 ring-offset-neutral-100"
+          "group relative rounded-lg border overflow-hidden transition-all duration-150",
+          selectable && "cursor-pointer",
+          isSelected
+            ? "border-neutral-900 bg-neutral-50 shadow-sm"
+            : "border-neutral-200/60 bg-white hover:border-neutral-300 hover:shadow-sm"
         )}
-        style={{ background: cardGradient(color) }}
       >
-        {/* Dark bottom overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+        {/* Color accent — top edge */}
+        <div
+          className={cn(
+            "absolute top-0 inset-x-0 h-[2px]",
+            isPositive ? "bg-positive" : "bg-negative"
+          )}
+        />
 
-        <div className="relative px-4 py-3.5">
-          {/* Row 1: Name + impact */}
-          <div className="flex items-baseline justify-between gap-2 mb-2">
-            <span className="text-[12px] font-semibold text-white/90 truncate">
+        <div className="px-3 pt-3 pb-2.5">
+          {/* Row 1: checkbox + name + impact value inline */}
+          <div className="flex items-center gap-2 mb-1.5">
+            {selectable && (
+              <div
+                className={cn(
+                  "w-4 h-4 rounded-[4px] border-[1.5px] flex items-center justify-center shrink-0 transition-all duration-150",
+                  isSelected
+                    ? "border-neutral-900 bg-neutral-900"
+                    : "border-neutral-300 group-hover:border-neutral-400"
+                )}
+              >
+                {isSelected && (
+                  <Check className="h-2.5 w-2.5 text-white" strokeWidth={3} />
+                )}
+              </div>
+            )}
+            <h3 className="text-xs font-semibold text-neutral-900 leading-tight flex-1 min-w-0 truncate">
               {item.name}
-            </span>
-            <span className="text-[13px] font-bold tabular-nums text-white whitespace-nowrap">
-              {isPositive ? "+" : ""}
-              {fmtCompact(item.impact)} €
-            </span>
+            </h3>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={cn(
+                  "text-sm font-bold tabular-nums tracking-tight",
+                  isPositive ? "text-positive" : "text-negative"
+                )}
+              >
+                {isPositive ? "+" : ""}
+                {fmtCompact(item.impact)} €
+              </span>
+              <span
+                className={cn(
+                  "text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full",
+                  isPositive
+                    ? "bg-emerald-50 text-positive"
+                    : "bg-red-50 text-negative"
+                )}
+              >
+                {item.percentage >= 0 ? "+" : ""}
+                {item.percentage.toFixed(1)}%
+              </span>
+            </div>
           </div>
 
-          {/* Row 2: Bar */}
-          <div className="relative h-1 rounded-full bg-white/20 overflow-hidden mb-2">
+          {/* Bar */}
+          <div className="relative h-0.5 rounded-full bg-neutral-100 overflow-hidden mb-1.5">
             <motion.div
-              className="absolute inset-y-0 left-0 rounded-full bg-white/70"
+              className={cn(
+                "absolute inset-y-0 left-0 rounded-full",
+                isPositive ? "bg-positive" : "bg-negative"
+              )}
               initial={{ width: 0 }}
               animate={{ width: `${barWidth}%` }}
-              transition={{ ...spring.default, delay: 0.1 }}
+              transition={{
+                ...spring.default,
+                delay: 0.1,
+              }}
             />
           </div>
 
-          {/* Row 3: Old → New + % */}
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-white/50 tabular-nums">
-              {fmt(item.oldValue)} → {fmt(item.newValue)}
-            </span>
-            <span className="text-[10px] font-bold text-white/70 tabular-nums">
-              {isPositive ? "+" : ""}
-              {item.percentage.toFixed(1)}%
-            </span>
+          {/* Old → New (compact) */}
+          <div className="flex items-center justify-between text-[10px] text-neutral-400 tabular-nums">
+            <span>{fmt(item.oldValue)}</span>
+            <div className="flex items-center gap-1 text-neutral-300">
+              {isPositive ? (
+                <TrendingUp className="h-2.5 w-2.5" />
+              ) : (
+                <TrendingDown className="h-2.5 w-2.5" />
+              )}
+            </div>
+            <span>{fmt(item.newValue)}</span>
           </div>
         </div>
       </motion.div>
 
-      {/* Hover popover */}
+      {/* Hover popover (portal-like via fixed positioning) */}
       <AnimatePresence>
         {hovered && (
           <HoverPopover
@@ -271,9 +311,7 @@ function GlassTealCard({
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   Subsystem Group Header
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Subsystem Group Header ── */
 
 function SubsystemGroupHeader({
   subsystem,
@@ -293,14 +331,11 @@ function SubsystemGroupHeader({
   return (
     <button
       onClick={onToggle}
-      className="flex items-center gap-2.5 w-full group py-1.5"
+      className="flex items-center gap-2.5 w-full group py-1"
     >
       <span
-        className="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-offset-1"
-        style={{
-          backgroundColor: subsystem.color,
-          '--tw-ring-color': `${subsystem.color}30`,
-        } as React.CSSProperties}
+        className="w-2.5 h-2.5 rounded-full shrink-0"
+        style={{ backgroundColor: subsystem.color }}
       />
       <span className="text-[11px] font-bold text-neutral-900 uppercase tracking-widest">
         {subsystem.name}
@@ -332,7 +367,7 @@ function SubsystemGroupHeader({
   );
 }
 
-/* ── Tier Header ── */
+/* ── Tier Header (used within subsystem groups) ── */
 
 function TierHeader({ tier, count }: { tier: number; count: number }) {
   return (
@@ -369,9 +404,9 @@ function CardsGrid({
   labelB?: string;
 }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 max-w-6xl">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
       {items.map((item) => (
-        <GlassTealCard
+        <CompactCard
           key={item.nodeId}
           item={item}
           maxAbsImpact={maxAbsImpact}
@@ -386,9 +421,7 @@ function CardsGrid({
   );
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   Main Component
-   ═══════════════════════════════════════════════════════════════ */
+/* ── Main Component ── */
 
 export function ImpactCards({
   impacts,
@@ -444,6 +477,7 @@ export function ImpactCards({
       }
     }
 
+    // Order subsystem groups by subsystems order, then by aggregate impact
     const subsystemGroups = [...grouped.entries()]
       .map(([subId, items]) => ({
         subsystem: subMap.get(subId)!,
@@ -459,6 +493,7 @@ export function ImpactCards({
     return { subsystemGroups, ungrouped: ungroupedItems };
   }, [impacts, subsystems]);
 
+  // Group items by tier within a list
   const groupByTier = (items: EnrichedImpact[]) => {
     const map = new Map<number, EnrichedImpact[]>();
     for (const item of items) {
@@ -468,19 +503,21 @@ export function ImpactCards({
     return [...map.entries()].sort(([a], [b]) => a - b);
   };
 
-  if (filteredImpacts.length === 0) return null;
+  if (impacts.length === 0) return null;
 
+  // If no subsystems exist, fall back to flat tier grouping
   const useSubsystemGrouping = subsystemGroups.length > 0;
 
   return (
     <motion.div
-      className="space-y-5"
+      className="space-y-4"
       variants={staggerContainer(0.03)}
       initial="hidden"
       animate="visible"
     >
       {useSubsystemGrouping ? (
         <>
+          {/* Subsystem groups */}
           {subsystemGroups.map(({ subsystem, items, impactSum }) => {
             const expanded = !collapsedGroups.has(subsystem.id);
             const tierGroups = groupByTier(items);
@@ -528,10 +565,11 @@ export function ImpactCards({
             );
           })}
 
+          {/* Ungrouped nodes */}
           {ungrouped.length > 0 && (
             <div>
-              <div className="flex items-center gap-2.5 py-1.5">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-neutral-400" />
+              <div className="flex items-center gap-2.5 py-1">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0 bg-neutral-300" />
                 <span className="text-[11px] font-bold text-neutral-500 uppercase tracking-widest">
                   Ungrouped
                 </span>
